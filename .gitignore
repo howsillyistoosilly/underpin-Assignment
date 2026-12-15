@@ -1,0 +1,50 @@
+# Unity generated folders
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# Keep /Build/WebGL tracked for assignment submission while ignoring other build artifacts
+[Bb]uild/*
+!/Build/WebGL/
+!/Build/WebGL/**
+[Bb]uilds/
+Assets/AssetStoreTools/
+Assets/AddressableAssetsData/*/*.bin*
+
+# Never ignore Asset meta files
+!/Assets/**/*.meta
+
+# Visual Studio / Rider / VSCode cache
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Unity3D generated file on crash reports
+sysinfo.txt
+*.stackdump
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
