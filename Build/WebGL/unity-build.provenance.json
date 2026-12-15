@@ -6,8 +6,8 @@
   },
   "outcome": "success",
   "exitCode": 0,
-  "startedAt": "2026-12-15T14:43:18.181Z",
-  "endedAt": "2026-12-15T14:44:32.566Z",
+  "startedAt": "2026-12-15T15:16:03.453Z",
+  "endedAt": "2026-12-15T15:17:21.333Z",
   "editor": {
     "version": "6000.5.7f1",
     "changeset": "017862109af0",
@@ -17,11 +17,11 @@
     "target": "WebGL",
     "executeMethod": "UnderpinSlot.Editor.WebGLBuilder.BuildWebGL",
     "outputPath": "Build/WebGL",
-    "logFile": "Logs/build-WebGL-1797345794776.log"
+    "logFile": "Logs/build-WebGL-1797347759510.log"
   },
   "source": {
     "vcs": "git",
-    "revision": "9ac60e053424d72fc4df90077281febf96467cd5",
+    "revision": "292a1bcfbb90a318a0cb3b59f63ca8f72a60bac4",
     "dirty": false
   },
   "packages": {
