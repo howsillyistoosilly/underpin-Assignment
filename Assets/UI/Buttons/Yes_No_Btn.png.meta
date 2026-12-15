@@ -124,6 +124,19 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
@@ -143,7 +156,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 56f94d0b3b7eb4e16b5ef81ffcdedf3f
+      spriteID: 6cef86d236aea43d3a64e3b1a4089e66
       internalID: 78319971
       vertices: []
       indices: 
@@ -165,7 +178,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e6a3ae65fcb6f4e0988e815c4ef3fbf5
+      spriteID: a4a5d4c530ce14ca4b9bd263b49ea24b
       internalID: -1870164488
       vertices: []
       indices: 
@@ -187,7 +200,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e20fc0f18c43d48f88aa3d4a237b6c19
+      spriteID: 5fc392fab0fa943dca39e2185c437aa4
       internalID: -582521596
       vertices: []
       indices: 
@@ -209,7 +222,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 44f3f987fd3d14f209ef0ad5ebc914d9
+      spriteID: 0685ac28f3bad429796fc3fb6902ea6d
       internalID: -238555507
       vertices: []
       indices: 
@@ -231,7 +244,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 0583a7ebeede44e928d986578c476c9a
+      spriteID: 098bf6dcff6b84efaa48b251d0a53f4e
       internalID: -1994389796
       vertices: []
       indices: 
@@ -253,7 +266,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 4626224f99de94e77b34e8bcb18136f7
+      spriteID: 5572c43504f944977ab5565e2d8a4e09
       internalID: -2049002595
       vertices: []
       indices: 

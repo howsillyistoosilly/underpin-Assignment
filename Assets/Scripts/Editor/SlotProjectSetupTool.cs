@@ -29,6 +29,9 @@ namespace UnderpinSlot.Editor
         [MenuItem("Underpin Slot/Setup Complete Project")]
         public static void SetupCompleteProject()
         {
+            PlayerSettings.companyName = "UnderpinCandidate";
+            PlayerSettings.productName = "Jackpot Slots";
+
             EnsureDirectories();
             ConfigureAllTextures();
             AssetDatabase.Refresh();
@@ -289,14 +292,18 @@ namespace UnderpinSlot.Editor
             StretchFull(bgImg.rectTransform);
             bgImg.raycastTarget = false;
 
-            // 2. Slot Machine Cabinet Root (816x624 native registration scaled 1.28x on left-center)
-            GameObject cabinetRoot = CreatePanel("SlotCabinetRoot", canvasGo.transform, new Vector2(-240f, 115f), new Vector2(816f, 624f));
-            cabinetRoot.transform.localScale = new Vector3(1.28f, 1.28f, 1f);
+            // 2. Slot Machine Cabinet Root (816x624 native registration scaled 1.18x on left-center)
+            GameObject cabinetRoot = CreatePanel("SlotCabinetRoot", canvasGo.transform, new Vector2(-250f, 88f), new Vector2(816f, 624f));
+            cabinetRoot.transform.localScale = new Vector3(1.18f, 1.18f, 1f);
 
-            // White/ice-blue reel backdrop behind the 3 transparent windows.
+            // Solid backdrop + shaded reel drum background (slot-machine5.png is opaque cyan drum shading).
             Image reelBackdrop = CreateImage("ReelBackdrop", cabinetRoot.transform, null, new Vector2(4.5f, -38.5f), new Vector2(382f, 214f));
             reelBackdrop.color = new Color(0.87f, 0.96f, 0.99f, 1f);
             reelBackdrop.raycastTarget = false;
+
+            Sprite reelDrumSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/slot-machine5.png");
+            Image reelDrumImg = CreateImage("ReelDrumBackground", cabinetRoot.transform, reelDrumSprite, Vector2.zero, new Vector2(816f, 624f));
+            reelDrumImg.raycastTarget = false;
 
             // 3 Masked Reel Viewports at exact pixel coordinates of slot-machine4.png windows.
             float[] reelX = { -125.5f, 4.5f, 134.5f };
@@ -317,12 +324,7 @@ namespace UnderpinSlot.Editor
             payline.color = new Color(1f, 0.78f, 0.18f, 0.55f);
             payline.raycastTarget = false;
 
-            // Glass overlay (slot-machine5.png) over reels.
-            Sprite glassSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/slot-machine5.png");
-            Image glassImg = CreateImage("ReelGlassOverlay", cabinetRoot.transform, glassSprite, Vector2.zero, new Vector2(816f, 624f));
-            glassImg.raycastTarget = false;
-
-            // Cabinet frame (slot-machine4.png) over glass/reels.
+            // Cabinet frame (slot-machine4.png) over reels (its windows are transparent).
             Sprite cabinetSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/slot-machine4.png");
             Image cabinetImg = CreateImage("CabinetFrame", cabinetRoot.transform, cabinetSprite, Vector2.zero, new Vector2(816f, 624f));
             cabinetImg.raycastTarget = false;
@@ -406,6 +408,7 @@ namespace UnderpinSlot.Editor
 
             PopupModalView popupView = canvasGo.AddComponent<PopupModalView>();
             popupView.Configure(modalBackdrop, modalTitle, modalBody, yesBtn, noBtn, modalCloseBtn);
+            modalBackdrop.SetActive(false);
 
             // 6. HUD Controller + Audio Controller + Game Controller
             SlotHudView hudView = canvasGo.AddComponent<SlotHudView>();

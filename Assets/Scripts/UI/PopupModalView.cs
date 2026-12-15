@@ -29,6 +29,15 @@ namespace UnderpinSlot.UI
             Hide();
         }
 
+        private void Start()
+        {
+            // Ensure modal stays hidden on initial frame if configured after Awake.
+            if (_onYes == null && _onNo == null)
+            {
+                Hide();
+            }
+        }
+
         public void ShowConfirm(string title, string body, Action onYes, Action onNo)
         {
             _onYes = onYes;
