@@ -12,7 +12,7 @@ namespace UnderpinSlot.UI
     {
         [SerializeField] private Text messageText;
         [SerializeField] private Image frameHighlight;
-        [SerializeField] private Image paylineHighlight;
+        [SerializeField] private Image[] paylineHighlights;
 
         private Coroutine _pulseCoroutine;
 
@@ -21,7 +21,7 @@ namespace UnderpinSlot.UI
         private static readonly Color WinColor = new Color(1f, 0.85f, 0.25f);
         private static readonly Color JackpotColor = new Color(1f, 0.45f, 0.15f);
         private static readonly Color MissColor = new Color(0.75f, 0.78f, 0.88f);
-        private static readonly Color DefaultPaylineColor = new Color(1f, 0.78f, 0.18f, 0.65f);
+        private static readonly Color DefaultPaylineColor = new Color(1f, 0.82f, 0.22f, 0.85f);
 
         public void ShowIdle()
         {
@@ -69,17 +69,29 @@ namespace UnderpinSlot.UI
             }
         }
 
-        public void Configure(Text message, Image highlight = null, Image payline = null)
+        public void Configure(Text message, Image highlight = null, Image[] paylines = null)
         {
             messageText = message;
             frameHighlight = highlight;
-            paylineHighlight = payline;
+            paylineHighlights = paylines;
         }
 
         private void ResetHighlights()
         {
             if (frameHighlight != null) frameHighlight.color = Color.white;
-            if (paylineHighlight != null) paylineHighlight.color = DefaultPaylineColor;
+            SetPaylinesColor(DefaultPaylineColor);
+        }
+
+        private void SetPaylinesColor(Color color)
+        {
+            if (paylineHighlights == null) return;
+            for (int i = 0; i < paylineHighlights.Length; i++)
+            {
+                if (paylineHighlights[i] != null)
+                {
+                    paylineHighlights[i].color = color;
+                }
+            }
         }
 
         private void SetMessage(string text, Color color)
@@ -125,16 +137,13 @@ namespace UnderpinSlot.UI
                 float scale = 1f + 0.12f * wave;
                 rt.localScale = new Vector3(scale, scale, 1f);
 
+                Color target = isJackpot ? JackpotColor : WinColor;
                 if (frameHighlight != null)
                 {
-                    Color target = isJackpot ? JackpotColor : WinColor;
                     frameHighlight.color = Color.Lerp(Color.white, target, 0.45f * wave);
                 }
 
-                if (paylineHighlight != null)
-                {
-                    paylineHighlight.color = Color.Lerp(DefaultPaylineColor, new Color(1f, 0.95f, 0.4f, 1f), wave);
-                }
+                SetPaylinesColor(Color.Lerp(DefaultPaylineColor, new Color(target.r, target.g, target.b, 1f), wave));
 
                 yield return null;
             }

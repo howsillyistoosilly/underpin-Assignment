@@ -355,10 +355,31 @@ namespace UnderpinSlot.Editor
                 reelViews[i] = instance.GetComponent<ReelStripView>();
             }
 
-            // Center payline highlight bar + left/right indicator chevrons.
-            Image payline = CreateImage("PaylineBar", cabinetRoot.transform, null, new Vector2(4.5f, -38.5f), new Vector2(382f, 4f));
-            payline.color = new Color(1f, 0.78f, 0.18f, 0.65f);
-            payline.raycastTarget = false;
+            // Center payline highlight boxes framing the winning symbol slot on each reel.
+            List<Image> paylineEdges = new List<Image>(12);
+            Color paylineBorderColor = new Color(1f, 0.82f, 0.22f, 0.85f);
+            Color paylineFillColor = new Color(1f, 0.85f, 0.25f, 0.08f);
+            for (int i = 0; i < 3; i++)
+            {
+                GameObject boxGo = CreatePanel($"PaylineBox_{i}", cabinetRoot.transform, new Vector2(reelX[i], -38.5f), new Vector2(104f, 96f));
+                Image fill = boxGo.AddComponent<Image>();
+                fill.color = paylineFillColor;
+                fill.raycastTarget = false;
+
+                const float t = 3f;
+                Image top = CreateImage("Top", boxGo.transform, null, new Vector2(0f, 48f - t * 0.5f), new Vector2(104f, t));
+                Image bot = CreateImage("Bottom", boxGo.transform, null, new Vector2(0f, -48f + t * 0.5f), new Vector2(104f, t));
+                Image left = CreateImage("Left", boxGo.transform, null, new Vector2(-52f + t * 0.5f, 0f), new Vector2(t, 96f));
+                Image right = CreateImage("Right", boxGo.transform, null, new Vector2(52f - t * 0.5f, 0f), new Vector2(t, 96f));
+
+                Image[] edges = { top, bot, left, right };
+                foreach (Image edge in edges)
+                {
+                    edge.color = paylineBorderColor;
+                    edge.raycastTarget = false;
+                    paylineEdges.Add(edge);
+                }
+            }
 
             // Cabinet frame (slot-machine4.png) over reels (its windows are transparent).
             Sprite cabinetSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/slot-machine4.png");
@@ -424,7 +445,7 @@ namespace UnderpinSlot.Editor
             Image bannerBox = CreateImage("BannerBox", sidePanel.transform, boxSprite, new Vector2(0f, 178f), new Vector2(536f, 114f));
             Text bannerMsg = CreateText("BannerMessage", bannerBox.transform, font, "PULL LEVER OR PRESS SPIN!", 23, Vector2.zero, new Vector2(440f, 66f), Color.white, FontStyle.Bold);
             WinBannerAnimator winBanner = bannerBox.gameObject.AddComponent<WinBannerAnimator>();
-            winBanner.Configure(bannerMsg, bannerBox, payline);
+            winBanner.Configure(bannerMsg, bannerBox, paylineEdges.ToArray());
 
             // Bonus badge
             Text bonusBadgeText = CreateText("BonusBadge", sidePanel.transform, font, "MATCH 3 SYMBOLS TO WIN", 20, new Vector2(0f, 96f), new Vector2(520f, 34f), new Color(0.82f, 0.86f, 1f), FontStyle.Bold);
