@@ -319,7 +319,7 @@ namespace UnderpinSlot.Editor
             RawImage bgShimmer = bgShimmerGo.AddComponent<RawImage>();
             bgShimmer.texture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/Backgrounds/bg_gradient.png");
             bgShimmer.color = new Color(0.85f, 0.78f, 1f, 0.22f);
-            bgShimmer.uvRect = new Rect(0f, 0f, 1.5f, 1.5f);
+            bgShimmer.uvRect = new Rect(0f, 0f, 1f, 1f);
             bgShimmer.raycastTarget = false;
 
             GameObject floatingLayerGo = CreatePanel("FloatingSymbolsLayer", canvasGo.transform, Vector2.zero, new Vector2(1920f, 1080f));

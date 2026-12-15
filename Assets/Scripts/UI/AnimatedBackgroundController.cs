@@ -13,7 +13,7 @@ namespace UnderpinSlot.UI
     {
         [Header("Backdrop Shimmer")]
         [SerializeField] private RawImage scrollingOverlay;
-        [SerializeField] private Vector2 uvScrollSpeed = new Vector2(0.018f, 0.025f);
+        [SerializeField] private Vector2 uvScrollSpeed = new Vector2(0.024f, 0f);
         [SerializeField] private Image baseGradientImage;
 
         [Header("Floating Symbols")]
