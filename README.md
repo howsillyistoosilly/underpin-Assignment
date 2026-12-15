@@ -84,6 +84,8 @@ Build/
 
 ## Thought Process & Architecture
 
+> 📄 For a concise engineering overview of the spin lifecycle, RNG & payout math, reel kinematics, and assembly layout, see **[WRITEUP.md](WRITEUP.md)**.
+
 1. **Decoupled Core & Testability**:
    - Pure C# domain classes (`WeightedSymbolSelector`, `PaytableEvaluator`, `PlayerWallet`, `BonusFeatureManager`, `SpinHistoryTracker`) have zero dependency on `MonoBehaviour` or scene hierarchy, enabling fast NUnit EditMode testing (`8/8` passing in `Assets/Tests/Editor/SlotCoreTests.cs`).
 2. **Unbiased RNG**:
