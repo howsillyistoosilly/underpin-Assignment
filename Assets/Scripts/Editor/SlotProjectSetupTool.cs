@@ -602,12 +602,15 @@ namespace UnderpinSlot.Editor
             GameObject rulesRoot = BuildStructuredRulesView(modalBox.transform, config, font, leverHandleSprite);
             rulesRoot.SetActive(false);
 
+            WinHistoryModalView historyView = BuildStructuredHistoryView(modalBox.transform, config, font);
+            historyView.gameObject.SetActive(false);
+
             Button yesBtn = CreateYesNoButton("YesButton", modalBox.transform, "YES", new Vector2(-185f, -195f), new Vector2(250f, 92f));
             Button noBtn = CreateYesNoButton("NoButton", modalBox.transform, "NO", new Vector2(185f, -195f), new Vector2(250f, 92f));
             Button modalCloseBtn = CreateSpriteButton("ModalCloseButton", modalBox.transform, "Assets/UI/Buttons/slot_machine_buttons-02.png", "CloseBtn", new Vector2(466f, 260f), new Vector2(60f, 60f));
 
             PopupModalView popupView = canvasGo.AddComponent<PopupModalView>();
-            popupView.Configure(modalBackdrop, modalTitle, modalBody, yesBtn, noBtn, modalCloseBtn, rulesRoot);
+            popupView.Configure(modalBackdrop, modalTitle, modalBody, yesBtn, noBtn, modalCloseBtn, rulesRoot, historyView);
             modalBackdrop.SetActive(false);
 
             // 7. HUD Controller + Audio Controller + Game Controller
@@ -768,6 +771,202 @@ namespace UnderpinSlot.Editor
             CreateTableText("CardTitle", card.transform, font, title, 18, new Vector2(20f, 44f), new Vector2(350f, 32f), new Color(1f, 0.85f, 0.32f), TextAnchor.MiddleLeft, FontStyle.Bold);
             Text bodyTxt = CreateTableText("CardBody", card.transform, font, body, 16, new Vector2(0f, -18f), new Vector2(412f, 88f), new Color(0.88f, 0.92f, 1f), TextAnchor.UpperLeft);
             bodyTxt.lineSpacing = 1.32f;
+        }
+
+        private static WinHistoryModalView BuildStructuredHistoryView(
+            Transform parent,
+            SlotMachineConfig config,
+            Font font)
+        {
+            const int maxHistoryRows = 15;
+            GameObject root = CreatePanel("HistoryContentRoot", parent, new Vector2(0f, -24f), new Vector2(960f, 520f));
+            WinHistoryModalView view = root.AddComponent<WinHistoryModalView>();
+
+            // 1. Top Row: 4 Equal-Gutter KPI Summary Cards
+            WinHistoryModalView.SummaryStatCard spinsCard = CreateHistoryStatCard(
+                "StatCard_Spins", root.transform, font, new Vector2(-345f, 204f),
+                "TOTAL SPINS", new Color(0.45f, 0.78f, 1f));
+            WinHistoryModalView.SummaryStatCard winsCard = CreateHistoryStatCard(
+                "StatCard_Wins", root.transform, font, new Vector2(-115f, 204f),
+                "WINS / RATE", new Color(0.42f, 0.96f, 0.64f));
+            WinHistoryModalView.SummaryStatCard bestCard = CreateHistoryStatCard(
+                "StatCard_Best", root.transform, font, new Vector2(115f, 204f),
+                "BEST WIN", new Color(1f, 0.85f, 0.32f));
+            WinHistoryModalView.SummaryStatCard netCard = CreateHistoryStatCard(
+                "StatCard_Net", root.transform, font, new Vector2(345f, 204f),
+                "NET CREDITS", new Color(0.75f, 0.56f, 1f));
+
+            // 2. Empty State Card (shown before first spin)
+            Image emptyCard = CreateImage("EmptyHistoryCard", root.transform, null, new Vector2(0f, -38f), new Vector2(920f, 348f));
+            emptyCard.color = new Color(0.06f, 0.04f, 0.19f, 0.88f);
+            emptyCard.raycastTarget = false;
+            Outline emptyOutline = emptyCard.gameObject.AddComponent<Outline>();
+            emptyOutline.effectColor = new Color(0.55f, 0.38f, 0.98f, 0.50f);
+            emptyOutline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            Sprite emblemSprite = (config != null && config.Symbols != null && config.Symbols.Count > 0)
+                ? config.Symbols[config.Symbols.Count - 1].Sprite
+                : null;
+            if (emblemSprite != null)
+            {
+                Image emblemBg = CreateImage("EmptyEmblemBg", emptyCard.transform, null, new Vector2(0f, 66f), new Vector2(88f, 88f));
+                emblemBg.color = new Color(0.14f, 0.10f, 0.34f, 0.90f);
+                emblemBg.raycastTarget = false;
+                Outline emblemOutline = emblemBg.gameObject.AddComponent<Outline>();
+                emblemOutline.effectColor = new Color(1f, 0.82f, 0.32f, 0.45f);
+                emblemOutline.effectDistance = new Vector2(1.5f, -1.5f);
+
+                Image emblem = CreateImage("EmptyEmblem", emblemBg.transform, emblemSprite, Vector2.zero, new Vector2(64f, 64f));
+                emblem.preserveAspect = true;
+                emblem.color = new Color(1f, 1f, 1f, 0.88f);
+                emblem.raycastTarget = false;
+            }
+
+            CreateText("EmptyTitle", emptyCard.transform, font, "NO SPINS RECORDED YET", 26, new Vector2(0f, -14f), new Vector2(720f, 38f), new Color(1f, 0.85f, 0.32f), FontStyle.Bold);
+            Text emptyBody = CreateText("EmptySubtitle", emptyCard.transform, font, "Pull the cabinet lever, click SPIN, or press Space to play.\nEvery spin's wager, reel symbols, multipliers, and payouts will be logged here.", 18, new Vector2(0f, -70f), new Vector2(760f, 64f), new Color(0.84f, 0.88f, 1f));
+            emptyBody.lineSpacing = 1.3f;
+
+            // 3. Table Container (Header + ScrollRect Viewport)
+            GameObject tableContainer = CreatePanel("HistoryTableContainer", root.transform, new Vector2(0f, -38f), new Vector2(924f, 356f));
+
+            Image headerBar = CreateImage("HistoryHeaderBar", tableContainer.transform, null, new Vector2(0f, 162f), new Vector2(920f, 34f));
+            headerBar.color = new Color(0.16f, 0.12f, 0.38f, 0.94f);
+            headerBar.raycastTarget = false;
+            Outline headerOutline = headerBar.gameObject.AddComponent<Outline>();
+            headerOutline.effectColor = new Color(0.55f, 0.42f, 0.98f, 0.45f);
+            headerOutline.effectDistance = new Vector2(1f, -1f);
+
+            CreateTableText("ColSpin", headerBar.transform, font, "SPIN", 14, new Vector2(-406f, 0f), new Vector2(72f, 28f), new Color(1f, 0.85f, 0.35f), TextAnchor.MiddleLeft, FontStyle.Bold);
+            CreateTableText("ColWager", headerBar.transform, font, "WAGER", 14, new Vector2(-296f, 0f), new Vector2(104f, 28f), new Color(1f, 0.85f, 0.35f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            CreateTableText("ColReels", headerBar.transform, font, "REEL OUTCOME", 14, new Vector2(-4f, 0f), new Vector2(360f, 28f), new Color(1f, 0.85f, 0.35f), TextAnchor.MiddleLeft, FontStyle.Bold);
+            CreateTableText("ColResult", headerBar.transform, font, "PAYOUT", 14, new Vector2(314f, 0f), new Vector2(246f, 28f), new Color(1f, 0.85f, 0.35f), TextAnchor.MiddleRight, FontStyle.Bold);
+
+            GameObject viewportGo = CreatePanel("HistoryViewport", tableContainer.transform, new Vector2(0f, -18f), new Vector2(924f, 320f));
+            Image viewportImg = viewportGo.AddComponent<Image>();
+            viewportImg.color = new Color(0.03f, 0.02f, 0.10f, 0.32f);
+            viewportGo.AddComponent<RectMask2D>();
+
+            GameObject contentGo = CreateAnchoredPanel("HistoryScrollContent", viewportGo.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(920f, 320f));
+            RectTransform contentRt = contentGo.GetComponent<RectTransform>();
+
+            ScrollRect scroller = viewportGo.AddComponent<ScrollRect>();
+            scroller.content = contentRt;
+            scroller.viewport = viewportGo.GetComponent<RectTransform>();
+            scroller.horizontal = false;
+            scroller.vertical = true;
+            scroller.movementType = ScrollRect.MovementType.Clamped;
+            scroller.scrollSensitivity = 28f;
+
+            // 4. Pooled History Rows
+            WinHistoryModalView.HistoryRowView[] rowViews = new WinHistoryModalView.HistoryRowView[maxHistoryRows];
+            for (int i = 0; i < maxHistoryRows; i++)
+            {
+                float rowY = -6f - 22.5f - (i * 51f);
+                GameObject rowGo = CreateAnchoredPanel(
+                    $"HistoryRow_{i:00}",
+                    contentRt,
+                    new Vector2(0.5f, 1f),
+                    new Vector2(0.5f, 1f),
+                    new Vector2(0.5f, 0.5f),
+                    new Vector2(0f, rowY),
+                    new Vector2(916f, 45f));
+
+                Image rowBg = rowGo.AddComponent<Image>();
+                rowBg.color = (i % 2 == 0) ? new Color(0.06f, 0.04f, 0.18f, 0.84f) : new Color(0.09f, 0.06f, 0.24f, 0.84f);
+                rowBg.raycastTarget = false;
+
+                Outline rowOutline = rowGo.AddComponent<Outline>();
+                rowOutline.effectColor = new Color(0.45f, 0.35f, 0.85f, 0.30f);
+                rowOutline.effectDistance = new Vector2(1f, -1f);
+
+                Text spinNum = CreateTableText("SpinNum", rowGo.transform, font, "#01", 18, new Vector2(-404f, 0f), new Vector2(72f, 34f), Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+
+                Image wagerBg = CreateImage("WagerBadge", rowGo.transform, null, new Vector2(-296f, 0f), new Vector2(88f, 28f));
+                wagerBg.color = new Color(0.14f, 0.12f, 0.34f, 0.95f);
+                wagerBg.raycastTarget = false;
+                Outline wagerOutline = wagerBg.gameObject.AddComponent<Outline>();
+                wagerOutline.effectColor = new Color(0.45f, 0.42f, 0.86f, 0.45f);
+                wagerOutline.effectDistance = new Vector2(1f, -1f);
+                Text wagerTxt = CreateTableText("WagerText", wagerBg.transform, font, "50G", 15, Vector2.zero, new Vector2(80f, 24f), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+
+                Image[] reelIcons = new Image[3];
+                for (int r = 0; r < 3; r++)
+                {
+                    float iconX = -170f + (r * 38f);
+                    Image slotFrame = CreateImage($"IconFrame_{r}", rowGo.transform, null, new Vector2(iconX, 0f), new Vector2(34f, 34f));
+                    slotFrame.color = new Color(0.03f, 0.02f, 0.12f, 0.85f);
+                    slotFrame.raycastTarget = false;
+                    Outline slotOutline = slotFrame.gameObject.AddComponent<Outline>();
+                    slotOutline.effectColor = new Color(0.42f, 0.34f, 0.80f, 0.42f);
+                    slotOutline.effectDistance = new Vector2(1f, -1f);
+
+                    Image icon = CreateImage($"SymbolIcon_{r}", slotFrame.transform, null, Vector2.zero, new Vector2(28f, 28f));
+                    icon.preserveAspect = true;
+                    icon.raycastTarget = false;
+                    reelIcons[r] = icon;
+                }
+
+                Text symbolsTxt = CreateTableText("SymbolsText", rowGo.transform, font, "Cherry | Bell | Cherry", 15, new Vector2(64f, 0f), new Vector2(256f, 34f), new Color(0.82f, 0.86f, 0.96f), TextAnchor.MiddleLeft);
+                symbolsTxt.resizeTextForBestFit = true;
+                symbolsTxt.resizeTextMinSize = 11;
+                symbolsTxt.resizeTextMaxSize = 15;
+                symbolsTxt.verticalOverflow = VerticalWrapMode.Truncate;
+
+                Image outcomeBg = CreateImage("OutcomeBadge", rowGo.transform, null, new Vector2(326f, 0f), new Vector2(236f, 30f));
+                outcomeBg.color = new Color(0.12f, 0.10f, 0.24f, 0.78f);
+                outcomeBg.raycastTarget = false;
+                Text outcomeTxt = CreateTableText("OutcomeText", outcomeBg.transform, font, "No win", 15, Vector2.zero, new Vector2(222f, 26f), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+
+                rowViews[i] = new WinHistoryModalView.HistoryRowView
+                {
+                    Root = rowGo,
+                    RowBackground = rowBg,
+                    RowOutline = rowOutline,
+                    SpinNumberText = spinNum,
+                    WagerBadgeBg = wagerBg,
+                    WagerBadgeText = wagerTxt,
+                    ReelIcons = reelIcons,
+                    SymbolsLabel = symbolsTxt,
+                    OutcomeBadgeBg = outcomeBg,
+                    OutcomeBadgeText = outcomeTxt
+                };
+            }
+
+            // 5. Footer Hint
+            Text footerText = CreateText("HistoryFooterHint", root.transform, font, "Every spin is verified by unbiased cryptographic RNG.", 14, new Vector2(0f, -234f), new Vector2(880f, 26f), new Color(0.68f, 0.74f, 0.92f));
+
+            view.Configure(spinsCard, winsCard, bestCard, netCard, emptyCard.gameObject, tableContainer, scroller, contentRt, footerText, rowViews);
+            return view;
+        }
+
+        private static WinHistoryModalView.SummaryStatCard CreateHistoryStatCard(
+            string name,
+            Transform parent,
+            Font font,
+            Vector2 pos,
+            string label,
+            Color accentColor)
+        {
+            Image card = CreateImage(name, parent, null, pos, new Vector2(216f, 82f));
+            card.color = new Color(0.05f, 0.04f, 0.18f, 0.97f);
+            card.raycastTarget = false;
+            Outline outline = card.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(accentColor.r, accentColor.g, accentColor.b, 0.55f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            Image accentBar = CreateImage("TopAccent", card.transform, null, new Vector2(0f, 39f), new Vector2(216f, 4f));
+            accentBar.color = accentColor;
+            accentBar.raycastTarget = false;
+
+            CreateText("Label", card.transform, font, label, 13, new Vector2(0f, 18f), new Vector2(196f, 22f), new Color(0.74f, 0.80f, 0.94f), FontStyle.Bold);
+            Text valTxt = CreateText("Value", card.transform, font, "0", 24, new Vector2(0f, -14f), new Vector2(196f, 34f), accentColor, FontStyle.Bold);
+
+            return new WinHistoryModalView.SummaryStatCard
+            {
+                ValueText = valTxt,
+                CardBackground = card,
+                CardOutline = outline
+            };
         }
 
         private static Text CreateTableText(

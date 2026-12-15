@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using UnderpinSlot.Core;
 
 namespace UnderpinSlot.UI
 {
@@ -12,6 +13,7 @@ namespace UnderpinSlot.UI
     {
         [SerializeField] private GameObject rootPanel;
         [SerializeField] private GameObject rulesContentRoot;
+        [SerializeField] private WinHistoryModalView historyContentRoot;
         [SerializeField] private Text titleText;
         [SerializeField] private Text bodyText;
         [SerializeField] private Button yesButton;
@@ -45,6 +47,7 @@ namespace UnderpinSlot.UI
             _onNo = onNo;
 
             if (rulesContentRoot != null) rulesContentRoot.SetActive(false);
+            if (historyContentRoot != null) historyContentRoot.gameObject.SetActive(false);
             if (titleText != null) titleText.text = title;
             if (bodyText != null)
             {
@@ -68,6 +71,7 @@ namespace UnderpinSlot.UI
             _onNo = onClosed;
 
             if (rulesContentRoot != null) rulesContentRoot.SetActive(false);
+            if (historyContentRoot != null) historyContentRoot.gameObject.SetActive(false);
             if (titleText != null) titleText.text = title;
             if (bodyText != null)
             {
@@ -95,7 +99,30 @@ namespace UnderpinSlot.UI
 
             if (titleText != null) titleText.text = title;
             if (bodyText != null) bodyText.gameObject.SetActive(false);
+            if (historyContentRoot != null) historyContentRoot.gameObject.SetActive(false);
             if (rulesContentRoot != null) rulesContentRoot.SetActive(true);
+
+            if (yesButton != null) yesButton.gameObject.SetActive(false);
+            if (noButton != null) noButton.gameObject.SetActive(false);
+            if (rootPanel != null) rootPanel.SetActive(true);
+        }
+
+        /// <summary>
+        /// Displays the structured visual Win History modal with summary cards and formatted rows.
+        /// </summary>
+        public void ShowHistory(string title, SpinHistoryTracker tracker, Action onClosed)
+        {
+            _onYes = onClosed;
+            _onNo = onClosed;
+
+            if (titleText != null) titleText.text = title;
+            if (bodyText != null) bodyText.gameObject.SetActive(false);
+            if (rulesContentRoot != null) rulesContentRoot.SetActive(false);
+            if (historyContentRoot != null)
+            {
+                historyContentRoot.gameObject.SetActive(true);
+                historyContentRoot.Render(tracker);
+            }
 
             if (yesButton != null) yesButton.gameObject.SetActive(false);
             if (noButton != null) noButton.gameObject.SetActive(false);
@@ -117,7 +144,8 @@ namespace UnderpinSlot.UI
             Button yes,
             Button no,
             Button close,
-            GameObject rulesContent = null)
+            GameObject rulesContent = null,
+            WinHistoryModalView historyContent = null)
         {
             rootPanel = root;
             titleText = title;
@@ -126,6 +154,7 @@ namespace UnderpinSlot.UI
             noButton = no;
             closeButton = close;
             rulesContentRoot = rulesContent;
+            historyContentRoot = historyContent;
         }
 
         private void HandleYes()

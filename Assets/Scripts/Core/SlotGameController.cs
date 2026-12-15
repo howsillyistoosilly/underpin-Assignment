@@ -285,9 +285,9 @@ namespace UnderpinSlot.Core
 
             audioController?.PlayButtonClick();
             SetState(SlotGameState.PopupOpen);
-            popupView.ShowInfo(
-                "WIN HISTORY",
-                _historyTracker != null ? _historyTracker.BuildFormattedReport() : "No spins yet.",
+            popupView.ShowHistory(
+                "SESSION WIN HISTORY",
+                _historyTracker,
                 () =>
                 {
                     audioController?.PlayButtonClick();

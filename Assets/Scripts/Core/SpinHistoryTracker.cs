@@ -18,6 +18,7 @@ namespace UnderpinSlot.Core
         public bool WasFreeSpin { get; }
         public float Multiplier { get; }
         public int Payout { get; }
+        public IReadOnlyList<SlotSymbolData> Symbols { get; }
 
         public SpinHistoryEntry(
             int spinNumber,
@@ -27,7 +28,8 @@ namespace UnderpinSlot.Core
             bool isJackpot,
             bool wasFreeSpin,
             float multiplier,
-            int payout)
+            int payout,
+            IReadOnlyList<SlotSymbolData> symbols = null)
         {
             SpinNumber = spinNumber;
             BetAmount = betAmount;
@@ -37,6 +39,21 @@ namespace UnderpinSlot.Core
             WasFreeSpin = wasFreeSpin;
             Multiplier = multiplier;
             Payout = payout;
+
+            if (symbols != null && symbols.Count > 0)
+            {
+                SlotSymbolData[] copy = new SlotSymbolData[symbols.Count];
+                for (int i = 0; i < symbols.Count; i++)
+                {
+                    copy[i] = symbols[i];
+                }
+
+                Symbols = copy;
+            }
+            else
+            {
+                Symbols = Array.Empty<SlotSymbolData>();
+            }
         }
     }
 
@@ -53,6 +70,8 @@ namespace UnderpinSlot.Core
         public int TotalWagered { get; private set; }
         public int TotalWon { get; private set; }
         public int BiggestWin { get; private set; }
+        public int NetCredits => TotalWon - TotalWagered;
+        public float WinRatePercent => TotalSpins > 0 ? (TotalWins * 100f) / TotalSpins : 0f;
         public IReadOnlyList<SpinHistoryEntry> Entries => _entries;
 
         public SpinHistoryTracker(int maxEntries = 15)
@@ -96,7 +115,8 @@ namespace UnderpinSlot.Core
                 isJackpot: result.IsJackpot,
                 wasFreeSpin: result.WasFreeSpin,
                 multiplier: result.TotalMultiplier,
-                payout: result.TotalPayout);
+                payout: result.TotalPayout,
+                symbols: stoppedSymbols);
 
             // Insert newest first for easy top-down display.
             _entries.Insert(0, entry);

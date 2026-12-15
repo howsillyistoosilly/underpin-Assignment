@@ -142,8 +142,11 @@ namespace UnderpinSlot.Tests
             Assert.AreEqual(3, tracker.TotalSpins);
             Assert.AreEqual(2, tracker.TotalWins);
             Assert.AreEqual(1000, tracker.BiggestWin);
+            Assert.AreEqual(1150, tracker.NetCredits);
             Assert.AreEqual(2, tracker.Entries.Count);
             Assert.AreEqual(3, tracker.Entries[0].SpinNumber);
+            Assert.AreEqual(3, tracker.Entries[0].Symbols.Count);
+            Assert.AreEqual("bell", tracker.Entries[0].Symbols[0].SymbolId);
             StringAssert.Contains("Best Win: 1,000G", tracker.BuildFormattedReport());
         }
     }
