@@ -114,5 +114,18 @@ namespace UnderpinSlot.Tests
             bonus.RecordSpinOutcome(isWin: false, freeSpinsAwarded: 0);
             Assert.AreEqual(1f, bonus.CurrentStreakMultiplier);
         }
+
+        [Test]
+        public void BonusFeatureManager_ClampsStreakMultiplierAtMaxTier()
+        {
+            BonusFeatureManager bonus = new BonusFeatureManager(2f, new[] { 1f, 1.5f, 2f, 3f });
+            for (int i = 0; i < 10; i++)
+            {
+                bonus.RecordSpinOutcome(isWin: true, freeSpinsAwarded: 0);
+            }
+
+            Assert.AreEqual(3f, bonus.CurrentStreakMultiplier);
+            Assert.AreEqual(6f, bonus.GetEffectiveMultiplier(isFreeSpin: true));
+        }
     }
 }

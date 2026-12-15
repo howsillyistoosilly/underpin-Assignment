@@ -12,6 +12,7 @@ namespace UnderpinSlot.UI
     {
         [SerializeField] private Text messageText;
         [SerializeField] private Image frameHighlight;
+        [SerializeField] private Image paylineHighlight;
 
         private Coroutine _pulseCoroutine;
 
@@ -20,16 +21,19 @@ namespace UnderpinSlot.UI
         private static readonly Color WinColor = new Color(1f, 0.85f, 0.25f);
         private static readonly Color JackpotColor = new Color(1f, 0.45f, 0.15f);
         private static readonly Color MissColor = new Color(0.75f, 0.78f, 0.88f);
+        private static readonly Color DefaultPaylineColor = new Color(1f, 0.78f, 0.18f, 0.65f);
 
         public void ShowIdle()
         {
             StopPulse();
             SetMessage("PULL LEVER OR PRESS SPIN!", IdleColor);
+            ResetHighlights();
         }
 
         public void ShowSpinning(bool isFreeSpin, float activeMultiplier)
         {
             StopPulse();
+            ResetHighlights();
             string msg = isFreeSpin
                 ? $"FREE SPIN ACTIVE ({activeMultiplier:0.#}x)..."
                 : activeMultiplier > 1.01f
@@ -45,6 +49,7 @@ namespace UnderpinSlot.UI
             if (!result.IsWin)
             {
                 SetMessage("TRY AGAIN!", MissColor);
+                ResetHighlights();
                 return;
             }
 
@@ -64,10 +69,17 @@ namespace UnderpinSlot.UI
             }
         }
 
-        public void Configure(Text message, Image highlight = null)
+        public void Configure(Text message, Image highlight = null, Image payline = null)
         {
             messageText = message;
             frameHighlight = highlight;
+            paylineHighlight = payline;
+        }
+
+        private void ResetHighlights()
+        {
+            if (frameHighlight != null) frameHighlight.color = Color.white;
+            if (paylineHighlight != null) paylineHighlight.color = DefaultPaylineColor;
         }
 
         private void SetMessage(string text, Color color)
@@ -109,12 +121,26 @@ namespace UnderpinSlot.UI
             {
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
-                float scale = 1f + 0.12f * Mathf.Abs(Mathf.Sin(t * Mathf.PI * cycles));
+                float wave = Mathf.Abs(Mathf.Sin(t * Mathf.PI * cycles));
+                float scale = 1f + 0.12f * wave;
                 rt.localScale = new Vector3(scale, scale, 1f);
+
+                if (frameHighlight != null)
+                {
+                    Color target = isJackpot ? JackpotColor : WinColor;
+                    frameHighlight.color = Color.Lerp(Color.white, target, 0.45f * wave);
+                }
+
+                if (paylineHighlight != null)
+                {
+                    paylineHighlight.color = Color.Lerp(DefaultPaylineColor, new Color(1f, 0.95f, 0.4f, 1f), wave);
+                }
+
                 yield return null;
             }
 
             rt.localScale = Vector3.one;
+            ResetHighlights();
             _pulseCoroutine = null;
         }
     }

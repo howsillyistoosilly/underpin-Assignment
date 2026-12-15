@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEditor.U2D.Sprites;
 using UnityEngine;
@@ -196,28 +197,28 @@ namespace UnderpinSlot.Editor
                 "cherry", "Cherry",
                 AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Symbols/slot-symbol2.png"),
                 new Color(1f, 0.35f, 0.35f),
-                weight: 42, multiplier: 5, jackpot: false, freeSpins: 0);
+                weight: 45, multiplier: 5, jackpot: false, freeSpins: 0);
 
             SlotSymbolData bell = CreateSymbolAsset(
                 "Assets/ScriptableObjects/Symbol_Bell.asset",
                 "bell", "Golden Bell",
                 AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Symbols/slot-symbol3.png"),
                 new Color(1f, 0.82f, 0.25f),
-                weight: 28, multiplier: 10, jackpot: false, freeSpins: 2);
+                weight: 27, multiplier: 10, jackpot: false, freeSpins: 2);
 
             SlotSymbolData bar = CreateSymbolAsset(
                 "Assets/ScriptableObjects/Symbol_BAR.asset",
                 "bar", "Triple BAR",
                 AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Symbols/slot-symbol4.png"),
                 new Color(0.75f, 0.88f, 1f),
-                weight: 18, multiplier: 20, jackpot: false, freeSpins: 0);
+                weight: 17, multiplier: 20, jackpot: false, freeSpins: 0);
 
             SlotSymbolData seven = CreateSymbolAsset(
                 "Assets/ScriptableObjects/Symbol_Seven.asset",
                 "seven", "Lucky 7",
                 AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Symbols/slot-symbol1.png"),
                 new Color(1f, 0.55f, 0.15f),
-                weight: 12, multiplier: 50, jackpot: true, freeSpins: 3);
+                weight: 11, multiplier: 50, jackpot: true, freeSpins: 3);
 
             SlotMachineConfig config = AssetDatabase.LoadAssetAtPath<SlotMachineConfig>(ConfigPath);
             if (config == null)
@@ -292,9 +293,9 @@ namespace UnderpinSlot.Editor
             StretchFull(bgImg.rectTransform);
             bgImg.raycastTarget = false;
 
-            // 2. Slot Machine Cabinet Root (816x624 native registration scaled 1.18x on left-center)
-            GameObject cabinetRoot = CreatePanel("SlotCabinetRoot", canvasGo.transform, new Vector2(-250f, 88f), new Vector2(816f, 624f));
-            cabinetRoot.transform.localScale = new Vector3(1.18f, 1.18f, 1f);
+            // 2. Slot Machine Cabinet Root (816x624 native registration seated flush on ControlDeck)
+            GameObject cabinetRoot = CreatePanel("SlotCabinetRoot", canvasGo.transform, new Vector2(-255f, 43f), new Vector2(816f, 624f));
+            cabinetRoot.transform.localScale = new Vector3(1.24f, 1.24f, 1f);
 
             // Solid backdrop + shaded reel drum background (slot-machine5.png is opaque cyan drum shading).
             Image reelBackdrop = CreateImage("ReelBackdrop", cabinetRoot.transform, null, new Vector2(4.5f, -38.5f), new Vector2(382f, 214f));
@@ -319,15 +320,22 @@ namespace UnderpinSlot.Editor
                 reelViews[i] = instance.GetComponent<ReelStripView>();
             }
 
-            // Center payline highlight bar across the 3 windows.
+            // Center payline highlight bar + left/right indicator chevrons.
             Image payline = CreateImage("PaylineBar", cabinetRoot.transform, null, new Vector2(4.5f, -38.5f), new Vector2(382f, 4f));
-            payline.color = new Color(1f, 0.78f, 0.18f, 0.55f);
+            payline.color = new Color(1f, 0.78f, 0.18f, 0.65f);
             payline.raycastTarget = false;
 
             // Cabinet frame (slot-machine4.png) over reels (its windows are transparent).
             Sprite cabinetSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/slot-machine4.png");
             Image cabinetImg = CreateImage("CabinetFrame", cabinetRoot.transform, cabinetSprite, Vector2.zero, new Vector2(816f, 624f));
             cabinetImg.raycastTarget = false;
+
+            Sprite leftMarkerSprite = FindSubSprite(AssetDatabase.LoadAllAssetsAtPath("Assets/UI/Buttons/slot_machine_buttons-03.png"), "RightBtn_Normal");
+            Sprite rightMarkerSprite = FindSubSprite(AssetDatabase.LoadAllAssetsAtPath("Assets/UI/Buttons/slot_machine_buttons-04.png"), "LeftBtn_Normal");
+            Image payMarkerL = CreateImage("PaylineMarkerLeft", cabinetRoot.transform, leftMarkerSprite, new Vector2(-194f, -38.5f), new Vector2(28f, 28f));
+            payMarkerL.raycastTarget = false;
+            Image payMarkerR = CreateImage("PaylineMarkerRight", cabinetRoot.transform, rightMarkerSprite, new Vector2(203f, -38.5f), new Vector2(28f, 28f));
+            payMarkerR.raycastTarget = false;
 
             // Lever visual (slot-machine2.png / 3.png) + clickable hit zone over handle.
             Sprite leverUp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/slot-machine2.png");
@@ -345,32 +353,36 @@ namespace UnderpinSlot.Editor
 
             // 3. Bottom Control Deck (Credits, Bet < X >, SPIN, Last Win)
             Sprite boxSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/slot_machine_Middle_box.png");
-            GameObject deck = CreatePanel("ControlDeck", canvasGo.transform, new Vector2(0f, -405f), new Vector2(1740f, 185f));
+            GameObject deck = CreatePanel("ControlDeck", canvasGo.transform, new Vector2(0f, -430f), new Vector2(1760f, 172f));
             Image deckBg = deck.AddComponent<Image>();
-            deckBg.color = new Color(0.06f, 0.04f, 0.16f, 0.85f);
+            deckBg.color = new Color(0.06f, 0.04f, 0.16f, 0.90f);
 
             // Credits box
-            Image creditsBox = CreateImage("CreditsBox", deck.transform, boxSprite, new Vector2(-600f, 0f), new Vector2(340f, 140f));
+            Image creditsBox = CreateImage("CreditsBox", deck.transform, boxSprite, new Vector2(-600f, 0f), new Vector2(340f, 136f));
             CreateText("CreditsCaption", creditsBox.transform, font, "CREDITS", 20, new Vector2(0f, 34f), new Vector2(280f, 36f), new Color(1f, 0.85f, 0.35f));
             Text creditsText = CreateText("CreditsValue", creditsBox.transform, font, "1,000G", 40, new Vector2(0f, -14f), new Vector2(290f, 56f), Color.white, FontStyle.Bold);
 
             // Bet selector (< BET 10G >)
-            Image betBox = CreateImage("BetBox", deck.transform, boxSprite, new Vector2(-190f, 0f), new Vector2(380f, 140f));
+            Image betBox = CreateImage("BetBox", deck.transform, boxSprite, new Vector2(-190f, 0f), new Vector2(380f, 136f));
             Text betText = CreateText("BetValue", betBox.transform, font, "BET 10G", 34, Vector2.zero, new Vector2(210f, 56f), Color.white, FontStyle.Bold);
             Button betPrevBtn = CreateSpriteButton("BetPrevButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-04.png", "LeftBtn", new Vector2(-128f, 0f), new Vector2(76f, 76f));
             Button betNextBtn = CreateSpriteButton("BetNextButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-03.png", "RightBtn", new Vector2(128f, 0f), new Vector2(76f, 76f));
 
-            // Prominent SPIN button
-            Button spinBtn = CreateStyledButton("SpinButton", deck.transform, boxSprite, new Vector2(210f, 0f), new Vector2(320f, 136f), new Color(1f, 0.78f, 0.18f), "SPIN", 42, font, out Text spinLabel);
+            // Prominent SPIN button with golden glow frame + subtle pulse animation
+            Button spinBtn = CreateStyledButton("SpinButton", deck.transform, boxSprite, new Vector2(210f, 0f), new Vector2(328f, 136f), Color.white, "SPIN", 42, font, out Text spinLabel);
+            Outline spinGlow = spinBtn.gameObject.AddComponent<Outline>();
+            spinGlow.effectColor = new Color(1f, 0.82f, 0.22f, 0.9f);
+            spinGlow.effectDistance = new Vector2(3f, -3f);
+            AttachSpinPulseAnimator(spinBtn.gameObject);
 
             // Last Win box
-            Image winBox = CreateImage("LastWinBox", deck.transform, boxSprite, new Vector2(600f, 0f), new Vector2(340f, 140f));
+            Image winBox = CreateImage("LastWinBox", deck.transform, boxSprite, new Vector2(600f, 0f), new Vector2(340f, 136f));
             CreateText("LastWinCaption", winBox.transform, font, "LAST WIN", 20, new Vector2(0f, 34f), new Vector2(280f, 36f), new Color(1f, 0.85f, 0.35f));
             Text lastWinText = CreateText("LastWinValue", winBox.transform, font, "0G", 40, new Vector2(0f, -14f), new Vector2(290f, 56f), new Color(0.55f, 1f, 0.65f), FontStyle.Bold);
 
             // 4. Right Side Status & Paytable Panel
             Sprite popupSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Dialogs/popup.png");
-            Image sidePanel = CreateImage("SideInfoPanel", canvasGo.transform, popupSprite, new Vector2(545f, 120f), new Vector2(620f, 710f));
+            Image sidePanel = CreateImage("SideInfoPanel", canvasGo.transform, popupSprite, new Vector2(545f, 95f), new Vector2(620f, 710f));
 
             CreateText("SideTitle", sidePanel.transform, font, "JACKPOT SLOTS", 36, new Vector2(0f, 275f), new Vector2(520f, 54f), new Color(1f, 0.84f, 0.28f), FontStyle.Bold);
 
@@ -378,7 +390,7 @@ namespace UnderpinSlot.Editor
             Image bannerBox = CreateImage("BannerBox", sidePanel.transform, boxSprite, new Vector2(0f, 175f), new Vector2(530f, 118f));
             Text bannerMsg = CreateText("BannerMessage", bannerBox.transform, font, "PULL LEVER OR PRESS SPIN!", 26, Vector2.zero, new Vector2(475f, 82f), Color.white, FontStyle.Bold);
             WinBannerAnimator winBanner = bannerBox.gameObject.AddComponent<WinBannerAnimator>();
-            winBanner.Configure(bannerMsg, bannerBox);
+            winBanner.Configure(bannerMsg, bannerBox, payline);
 
             // Bonus badge
             Text bonusBadgeText = CreateText("BonusBadge", sidePanel.transform, font, "MATCH 3 SYMBOLS TO WIN", 22, new Vector2(0f, 92f), new Vector2(520f, 40f), new Color(0.82f, 0.86f, 1f), FontStyle.Bold);
@@ -572,6 +584,40 @@ namespace UnderpinSlot.Editor
             }
 
             return null;
+        }
+
+        private static void AttachSpinPulseAnimator(GameObject target)
+        {
+            const string clipPath = "Assets/Animations/SpinButtonPulse.anim";
+            const string ctrlPath = "Assets/Animations/SpinButton.controller";
+
+            AnimationClip clip = new AnimationClip
+            {
+                name = "SpinButtonPulse",
+                legacy = false
+            };
+
+            AnimationCurve scaleCurve = new AnimationCurve(
+                new Keyframe(0f, 1f),
+                new Keyframe(0.75f, 1.045f),
+                new Keyframe(1.5f, 1f));
+            clip.SetCurve("", typeof(RectTransform), "m_LocalScale.x", scaleCurve);
+            clip.SetCurve("", typeof(RectTransform), "m_LocalScale.y", scaleCurve);
+
+            AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+            settings.loopTime = true;
+            AnimationUtility.SetAnimationClipSettings(clip, settings);
+
+            AssetDatabase.DeleteAsset(clipPath);
+            AssetDatabase.CreateAsset(clip, clipPath);
+
+            AssetDatabase.DeleteAsset(ctrlPath);
+            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
+            AnimatorState state = controller.layers[0].stateMachine.AddState("IdlePulse");
+            state.motion = clip;
+
+            Animator anim = target.AddComponent<Animator>();
+            anim.runtimeAnimatorController = controller;
         }
 
         private static void StretchFull(RectTransform rt)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -25,6 +26,9 @@ namespace UnderpinSlot.UI
         [SerializeField] private Button paytableButton;
         [SerializeField] private Button resetButton;
         [SerializeField] private Button muteButton;
+
+        private int _displayedCredits = -1;
+        private Coroutine _creditsCoroutine;
 
         public event Action OnSpinClicked;
         public event Action OnBetPrevClicked;
@@ -56,7 +60,26 @@ namespace UnderpinSlot.UI
         {
             if (creditsText != null)
             {
-                creditsText.text = $"{credits:N0}G";
+                if (_displayedCredits < 0 || credits <= _displayedCredits || !gameObject.activeInHierarchy)
+                {
+                    if (_creditsCoroutine != null)
+                    {
+                        StopCoroutine(_creditsCoroutine);
+                        _creditsCoroutine = null;
+                    }
+
+                    _displayedCredits = credits;
+                    creditsText.text = $"{credits:N0}G";
+                }
+                else
+                {
+                    if (_creditsCoroutine != null)
+                    {
+                        StopCoroutine(_creditsCoroutine);
+                    }
+
+                    _creditsCoroutine = StartCoroutine(AnimateCreditsCountUp(_displayedCredits, credits));
+                }
             }
 
             if (betText != null)
@@ -128,6 +151,26 @@ namespace UnderpinSlot.UI
             paytableButton = paytable;
             resetButton = reset;
             muteButton = mute;
+        }
+
+        private IEnumerator AnimateCreditsCountUp(int from, int to)
+        {
+            const float duration = 0.55f;
+            float elapsed = 0f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float eased = 1f - (1f - t) * (1f - t);
+                _displayedCredits = Mathf.RoundToInt(Mathf.Lerp(from, to, eased));
+                creditsText.text = $"{_displayedCredits:N0}G";
+                yield return null;
+            }
+
+            _displayedCredits = to;
+            creditsText.text = $"{to:N0}G";
+            _creditsCoroutine = null;
         }
     }
 }

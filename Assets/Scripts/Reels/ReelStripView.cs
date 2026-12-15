@@ -17,7 +17,7 @@ namespace UnderpinSlot.Reels
         [Header("Layout")]
         [SerializeField] private RectTransform stripContainer;
         [SerializeField] private float symbolStepY = 100f;
-        [SerializeField] private float symbolSize = 96f;
+        [SerializeField] private float symbolSize = 88f;
 
         private readonly List<Image> _slots = new List<Image>(5);
         private readonly List<SlotSymbolData> _slotData = new List<SlotSymbolData>(5);
@@ -25,6 +25,7 @@ namespace UnderpinSlot.Reels
 
         private Coroutine _spinCoroutine;
         private SlotSymbolData _currentCenterSymbol;
+        private int _visualCursorOffset;
 
         public bool IsSpinning { get; private set; }
         public SlotSymbolData CurrentSymbol => _currentCenterSymbol;
@@ -39,6 +40,7 @@ namespace UnderpinSlot.Reels
         public void Initialize(IReadOnlyList<SlotSymbolData> symbolCatalog, int initialIndex = 0)
         {
             _catalog = symbolCatalog;
+            _visualCursorOffset = Mathf.Abs(initialIndex);
             if (stripContainer == null)
             {
                 stripContainer = GetComponent<RectTransform>();
@@ -140,7 +142,7 @@ namespace UnderpinSlot.Reels
             float accelDuration = 0.16f;
             float elapsed = 0f;
             float subOffset = 0f;
-            int visualCursor = 0;
+            int visualCursor = _visualCursorOffset % _catalog.Count;
 
             // Phase 1: Accelerate & cruise while randomizing incoming symbols.
             while (elapsed < spinDuration)

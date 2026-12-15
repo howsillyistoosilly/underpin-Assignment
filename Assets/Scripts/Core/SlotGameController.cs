@@ -82,14 +82,34 @@ namespace UnderpinSlot.Core
 
         private void Update()
         {
-            // Support Space / Enter keyboard spin when idle for desktop & WebGL accessibility.
-            if (State == SlotGameState.Idle && Keyboard.current != null)
+            if (Keyboard.current == null)
+            {
+                return;
+            }
+
+            // Support Space / Enter spin and Left / Right bet cycling when idle.
+            if (State == SlotGameState.Idle)
             {
                 if (Keyboard.current.spaceKey.wasPressedThisFrame ||
                     Keyboard.current.enterKey.wasPressedThisFrame)
                 {
                     RequestSpin();
                 }
+                else if (Keyboard.current.leftArrowKey.wasPressedThisFrame ||
+                         Keyboard.current.aKey.wasPressedThisFrame)
+                {
+                    ChangeBet(-1);
+                }
+                else if (Keyboard.current.rightArrowKey.wasPressedThisFrame ||
+                         Keyboard.current.dKey.wasPressedThisFrame)
+                {
+                    ChangeBet(1);
+                }
+            }
+            else if (State == SlotGameState.PopupOpen && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                popupView?.Hide();
+                SetState(SlotGameState.Idle);
             }
         }
 
@@ -168,8 +188,17 @@ namespace UnderpinSlot.Core
 
             if (!isFreeSpin && !_wallet.CanAfford(bet))
             {
-                ShowRefillPrompt();
-                return;
+                // Step down to highest affordable bet if player still has enough for a smaller wager.
+                if (TrySelectHighestAffordableBet())
+                {
+                    bet = CurrentBet;
+                    RefreshHud();
+                }
+                else
+                {
+                    ShowRefillPrompt();
+                    return;
+                }
             }
 
             if (isFreeSpin)
@@ -256,7 +285,26 @@ namespace UnderpinSlot.Core
         public void ToggleMute()
         {
             audioController?.ToggleMute();
+            if (audioController != null && !audioController.IsMuted)
+            {
+                audioController.PlayButtonClick();
+            }
+
             RefreshHud();
+        }
+
+        private bool TrySelectHighestAffordableBet()
+        {
+            for (int i = config.BetOptions.Length - 1; i >= 0; i--)
+            {
+                if (_wallet.CanAfford(config.BetOptions[i]))
+                {
+                    _betIndex = i;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public void ConfigureReferences(
