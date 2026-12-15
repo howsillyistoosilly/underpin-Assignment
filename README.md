@@ -8,9 +8,10 @@ A 3-reel classic arcade slot machine built in **Unity 6 (6000.5.7f1, Universal 2
 
 - **Objective**: Spin the 3 reels and match **all 3 symbols** across the center payline to win credits!
 - **Controls**:
-  - Click the **SPIN** button, click the **Slot Lever** on the right side of the cabinet, or press **Space / Enter** to spin.
-  - Use the **`<` / `>`** arrow buttons to cycle bet tiers (**10G**, **50G**, **100G**).
-  - Click **RULES** for the full paytable & bonus breakdown, **SFX: ON/OFF** to toggle audio, and **`X`** to reset your session & credits.
+  - Click the **SPIN** button (or its extended animated lever on the right), click the **Slot Lever** on the cabinet, or press **Space / Enter** to spin.
+  - Use the **`<` / `>`** arrow buttons under the Spin button (or **Left / Right** arrow keys) to cycle bet tiers (**10G**, **50G**, **100G**).
+  - Top bar displays **Credits**, active **Bonus/Streak status**, **Last Win**, and **WIN HISTORY** (recent spins & session stats).
+  - Bottom bar houses **INFO / RULES** (full paytable & bonus breakdown), **SFX: ON/OFF**, and **RESET (`X`)**.
 - **Paytable & Symbols**:
   - **3× Lucky 7** (`slot-symbol1`): **50× Bet** — **JACKPOT** + **3 Free Spins**
   - **3× Triple BAR** (`slot-symbol4`): **20× Bet**

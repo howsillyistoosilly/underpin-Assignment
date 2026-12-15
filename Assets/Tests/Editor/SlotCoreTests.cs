@@ -127,5 +127,24 @@ namespace UnderpinSlot.Tests
             Assert.AreEqual(3f, bonus.CurrentStreakMultiplier);
             Assert.AreEqual(6f, bonus.GetEffectiveMultiplier(isFreeSpin: true));
         }
+
+        [Test]
+        public void SpinHistoryTracker_RecordsOutcomesAndCapsMaxEntries()
+        {
+            SlotSymbolData cherry = CreateSymbol("cherry", "Cherry", 45, 5);
+            SlotSymbolData bell = CreateSymbol("bell", "Golden Bell", 27, 10);
+            SpinHistoryTracker tracker = new SpinHistoryTracker(maxEntries: 2);
+
+            tracker.RecordSpin(new[] { cherry, cherry, cherry }, new SpinResult(true, false, false, cherry, 50, 250, 1f, 250, 0));
+            tracker.RecordSpin(new[] { cherry, bell, cherry }, new SpinResult(false, false, false, null, 50, 0, 1f, 0, 0));
+            tracker.RecordSpin(new[] { bell, bell, bell }, new SpinResult(true, false, true, bell, 50, 500, 2f, 1000, 2));
+
+            Assert.AreEqual(3, tracker.TotalSpins);
+            Assert.AreEqual(2, tracker.TotalWins);
+            Assert.AreEqual(1000, tracker.BiggestWin);
+            Assert.AreEqual(2, tracker.Entries.Count);
+            Assert.AreEqual(3, tracker.Entries[0].SpinNumber);
+            StringAssert.Contains("Best Win: 1,000G", tracker.BuildFormattedReport());
+        }
     }
 }

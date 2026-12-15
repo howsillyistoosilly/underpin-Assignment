@@ -18,12 +18,14 @@ namespace UnderpinSlot.UI
         [SerializeField] private Text bonusBadgeText;
         [SerializeField] private Text spinButtonLabel;
         [SerializeField] private Text muteButtonLabel;
+        [SerializeField] private Text historyButtonLabel;
 
         [Header("Interactive Controls")]
         [SerializeField] private Button spinButton;
         [SerializeField] private Button betPrevButton;
         [SerializeField] private Button betNextButton;
         [SerializeField] private Button paytableButton;
+        [SerializeField] private Button historyButton;
         [SerializeField] private Button resetButton;
         [SerializeField] private Button muteButton;
 
@@ -34,6 +36,7 @@ namespace UnderpinSlot.UI
         public event Action OnBetPrevClicked;
         public event Action OnBetNextClicked;
         public event Action OnPaytableClicked;
+        public event Action OnHistoryClicked;
         public event Action OnResetClicked;
         public event Action OnMuteClicked;
 
@@ -43,6 +46,7 @@ namespace UnderpinSlot.UI
             if (betPrevButton != null) betPrevButton.onClick.AddListener(() => OnBetPrevClicked?.Invoke());
             if (betNextButton != null) betNextButton.onClick.AddListener(() => OnBetNextClicked?.Invoke());
             if (paytableButton != null) paytableButton.onClick.AddListener(() => OnPaytableClicked?.Invoke());
+            if (historyButton != null) historyButton.onClick.AddListener(() => OnHistoryClicked?.Invoke());
             if (resetButton != null) resetButton.onClick.AddListener(() => OnResetClicked?.Invoke());
             if (muteButton != null) muteButton.onClick.AddListener(() => OnMuteClicked?.Invoke());
         }
@@ -53,6 +57,7 @@ namespace UnderpinSlot.UI
             if (betPrevButton != null) betPrevButton.interactable = interactable;
             if (betNextButton != null) betNextButton.interactable = interactable;
             if (paytableButton != null) paytableButton.interactable = interactable;
+            if (historyButton != null) historyButton.interactable = interactable;
             if (resetButton != null) resetButton.interactable = interactable;
         }
 
@@ -125,6 +130,16 @@ namespace UnderpinSlot.UI
             }
         }
 
+        public void SetHistoryCount(int totalSpins, int totalWins)
+        {
+            if (historyButtonLabel != null)
+            {
+                historyButtonLabel.text = totalSpins > 0
+                    ? $"HISTORY ({totalWins}/{totalSpins})"
+                    : "WIN HISTORY";
+            }
+        }
+
         public void Configure(
             Text credits,
             Text bet,
@@ -132,10 +147,12 @@ namespace UnderpinSlot.UI
             Text bonusBadge,
             Text spinLabel,
             Text muteLabel,
+            Text historyLabel,
             Button spin,
             Button betPrev,
             Button betNext,
             Button paytable,
+            Button history,
             Button reset,
             Button mute)
         {
@@ -145,10 +162,12 @@ namespace UnderpinSlot.UI
             bonusBadgeText = bonusBadge;
             spinButtonLabel = spinLabel;
             muteButtonLabel = muteLabel;
+            historyButtonLabel = historyLabel;
             spinButton = spin;
             betPrevButton = betPrev;
             betNextButton = betNext;
             paytableButton = paytable;
+            historyButton = history;
             resetButton = reset;
             muteButton = mute;
         }

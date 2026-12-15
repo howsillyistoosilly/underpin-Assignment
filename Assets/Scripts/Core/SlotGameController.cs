@@ -20,6 +20,7 @@ namespace UnderpinSlot.Core
         [Header("Scene References")]
         [SerializeField] private ReelStripView[] reels;
         [SerializeField] private LeverAnimator leverAnimator;
+        [SerializeField] private LeverAnimator buttonLeverAnimator;
         [SerializeField] private SlotHudView hudView;
         [SerializeField] private PopupModalView popupView;
         [SerializeField] private WinBannerAnimator winBanner;
@@ -31,6 +32,7 @@ namespace UnderpinSlot.Core
         private PaytableEvaluator _paytableEvaluator;
         private PlayerWallet _wallet;
         private BonusFeatureManager _bonusManager;
+        private SpinHistoryTracker _historyTracker;
 
         private int _betIndex;
         private int _pendingReelsRemaining;
@@ -49,6 +51,7 @@ namespace UnderpinSlot.Core
             _paytableEvaluator = new PaytableEvaluator();
             _wallet = new PlayerWallet(config.StartingCredits);
             _bonusManager = new BonusFeatureManager(config.FreeSpinMultiplier, config.StreakMultipliers);
+            _historyTracker = new SpinHistoryTracker(15);
 
             _wallet.OnBalanceChanged += HandleBalanceChanged;
             _bonusManager.OnBonusStateChanged += RefreshHud;
@@ -56,6 +59,11 @@ namespace UnderpinSlot.Core
             if (leverAnimator != null)
             {
                 leverAnimator.OnLeverPulled += RequestSpin;
+            }
+
+            if (buttonLeverAnimator != null)
+            {
+                buttonLeverAnimator.OnLeverPulled += RequestSpin;
             }
 
             if (animatedBackground != null)
@@ -69,6 +77,7 @@ namespace UnderpinSlot.Core
                 hudView.OnBetPrevClicked += HandleBetPrev;
                 hudView.OnBetNextClicked += HandleBetNext;
                 hudView.OnPaytableClicked += OpenPaytablePopup;
+                hudView.OnHistoryClicked += OpenHistoryPopup;
                 hudView.OnResetClicked += RequestResetSession;
                 hudView.OnMuteClicked += ToggleMute;
             }
@@ -136,12 +145,18 @@ namespace UnderpinSlot.Core
                 leverAnimator.OnLeverPulled -= RequestSpin;
             }
 
+            if (buttonLeverAnimator != null)
+            {
+                buttonLeverAnimator.OnLeverPulled -= RequestSpin;
+            }
+
             if (hudView != null)
             {
                 hudView.OnSpinClicked -= RequestSpin;
                 hudView.OnBetPrevClicked -= HandleBetPrev;
                 hudView.OnBetNextClicked -= HandleBetNext;
                 hudView.OnPaytableClicked -= OpenPaytablePopup;
+                hudView.OnHistoryClicked -= OpenHistoryPopup;
                 hudView.OnResetClicked -= RequestResetSession;
                 hudView.OnMuteClicked -= ToggleMute;
             }
@@ -227,6 +242,7 @@ namespace UnderpinSlot.Core
             SetState(SlotGameState.Spinning);
             winBanner?.ShowSpinning(isFreeSpin, _activeSpinMultiplier);
             leverAnimator?.PlayPullAnimation();
+            buttonLeverAnimator?.PlayPullAnimation();
             audioController?.PlaySpinStart();
 
             for (int i = 0; i < reels.Length; i++)
@@ -261,6 +277,25 @@ namespace UnderpinSlot.Core
                 });
         }
 
+        public void OpenHistoryPopup()
+        {
+            if (State != SlotGameState.Idle || popupView == null)
+            {
+                return;
+            }
+
+            audioController?.PlayButtonClick();
+            SetState(SlotGameState.PopupOpen);
+            popupView.ShowInfo(
+                "WIN HISTORY",
+                _historyTracker != null ? _historyTracker.BuildFormattedReport() : "No spins yet.",
+                () =>
+                {
+                    audioController?.PlayButtonClick();
+                    SetState(SlotGameState.Idle);
+                });
+        }
+
         public void RequestResetSession()
         {
             if (State != SlotGameState.Idle || popupView == null)
@@ -278,8 +313,11 @@ namespace UnderpinSlot.Core
                     audioController?.PlayButtonClick();
                     _wallet.Reset(config.StartingCredits);
                     _bonusManager.Reset();
+                    _historyTracker?.Clear();
                     winBanner?.ShowIdle();
+                    hudView?.SetLastWin(0);
                     SetState(SlotGameState.Idle);
+                    RefreshHud();
                 },
                 onNo: () =>
                 {
@@ -321,7 +359,8 @@ namespace UnderpinSlot.Core
             PopupModalView popup,
             WinBannerAnimator banner,
             SlotAudioController audio,
-            AnimatedBackgroundController background = null)
+            AnimatedBackgroundController background = null,
+            LeverAnimator buttonLever = null)
         {
             config = machineConfig;
             reels = reelViews;
@@ -331,6 +370,7 @@ namespace UnderpinSlot.Core
             winBanner = banner;
             audioController = audio;
             animatedBackground = background;
+            buttonLeverAnimator = buttonLever;
         }
 
         private void HandleReelStopped(ReelStripView reel, SlotSymbolData symbol)
@@ -379,6 +419,7 @@ namespace UnderpinSlot.Core
             }
 
             _bonusManager.RecordSpinOutcome(result.IsWin, result.FreeSpinsAwarded);
+            _historyTracker?.RecordSpin(_plannedOutcomes, result);
             winBanner?.ShowResult(result, _bonusManager.CurrentStreakMultiplier);
             hudView?.SetLastWin(result.IsWin ? result.TotalPayout : 0);
 
@@ -433,6 +474,7 @@ namespace UnderpinSlot.Core
             bool canInteract = newState == SlotGameState.Idle;
             hudView?.SetInteractable(canInteract);
             leverAnimator?.SetInteractable(canInteract);
+            buttonLeverAnimator?.SetInteractable(canInteract);
         }
 
         private void RefreshHud()
@@ -448,6 +490,11 @@ namespace UnderpinSlot.Core
                 freeSpins: _bonusManager.FreeSpinsRemaining,
                 streakMultiplier: _bonusManager.CurrentStreakMultiplier,
                 isMuted: audioController != null && audioController.IsMuted);
+
+            if (_historyTracker != null)
+            {
+                hudView.SetHistoryCount(_historyTracker.TotalSpins, _historyTracker.TotalWins);
+            }
         }
 
         private string BuildPaytableDescription()
