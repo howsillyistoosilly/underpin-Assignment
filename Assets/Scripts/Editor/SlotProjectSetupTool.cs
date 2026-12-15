@@ -594,17 +594,20 @@ namespace UnderpinSlot.Editor
             Image modalDim = modalBackdrop.AddComponent<Image>();
             modalDim.color = new Color(0f, 0f, 0f, 0.70f);
 
-            Image modalBox = CreateSlicedImage("PopupFrame", modalBackdrop.transform, popupSprite, Vector2.zero, new Vector2(980f, 620f), 2.3f);
-            Text modalTitle = CreateText("ModalTitle", modalBox.transform, font, "TITLE", 34, new Vector2(0f, 206f), new Vector2(760f, 52f), new Color(1f, 0.85f, 0.3f), FontStyle.Bold);
-            Text modalBody = CreateText("ModalBody", modalBox.transform, font, "Body text", 24, new Vector2(0f, 26f), new Vector2(780f, 220f), Color.white);
+            Image modalBox = CreateSlicedImage("PopupFrame", modalBackdrop.transform, popupSprite, Vector2.zero, new Vector2(1160f, 740f), 2.3f);
+            Text modalTitle = CreateText("ModalTitle", modalBox.transform, font, "TITLE", 32, new Vector2(0f, 254f), new Vector2(820f, 48f), new Color(1f, 0.85f, 0.3f), FontStyle.Bold);
+            Text modalBody = CreateText("ModalBody", modalBox.transform, font, "Body text", 24, new Vector2(0f, 26f), new Vector2(880f, 240f), Color.white);
             modalBody.alignment = TextAnchor.MiddleCenter;
 
-            Button yesBtn = CreateYesNoButton("YesButton", modalBox.transform, "YES", new Vector2(-180f, -165f), new Vector2(250f, 92f));
-            Button noBtn = CreateYesNoButton("NoButton", modalBox.transform, "NO", new Vector2(180f, -165f), new Vector2(250f, 92f));
-            Button modalCloseBtn = CreateSpriteButton("ModalCloseButton", modalBox.transform, "Assets/UI/Buttons/slot_machine_buttons-02.png", "CloseBtn", new Vector2(405f, 212f), new Vector2(64f, 64f));
+            GameObject rulesRoot = BuildStructuredRulesView(modalBox.transform, config, font, leverHandleSprite);
+            rulesRoot.SetActive(false);
+
+            Button yesBtn = CreateYesNoButton("YesButton", modalBox.transform, "YES", new Vector2(-185f, -195f), new Vector2(250f, 92f));
+            Button noBtn = CreateYesNoButton("NoButton", modalBox.transform, "NO", new Vector2(185f, -195f), new Vector2(250f, 92f));
+            Button modalCloseBtn = CreateSpriteButton("ModalCloseButton", modalBox.transform, "Assets/UI/Buttons/slot_machine_buttons-02.png", "CloseBtn", new Vector2(466f, 260f), new Vector2(60f, 60f));
 
             PopupModalView popupView = canvasGo.AddComponent<PopupModalView>();
-            popupView.Configure(modalBackdrop, modalTitle, modalBody, yesBtn, noBtn, modalCloseBtn);
+            popupView.Configure(modalBackdrop, modalTitle, modalBody, yesBtn, noBtn, modalCloseBtn, rulesRoot);
             modalBackdrop.SetActive(false);
 
             // 7. HUD Controller + Audio Controller + Game Controller
@@ -644,6 +647,144 @@ namespace UnderpinSlot.Editor
             img.type = Image.Type.Sliced;
             img.pixelsPerUnitMultiplier = ppuMultiplier;
             return img;
+        }
+
+        private static GameObject BuildStructuredRulesView(
+            Transform parent,
+            SlotMachineConfig config,
+            Font font,
+            Sprite leverSprite)
+        {
+            GameObject root = CreatePanel("RulesContentRoot", parent, new Vector2(0f, -24f), new Vector2(960f, 520f));
+
+            // 1. Intro paragraph
+            Text intro = CreateText(
+                "IntroParagraph",
+                root.transform,
+                font,
+                "Match 3 identical symbols across the center purple payline to win.\nPayouts scale with your active wager and any active Free Spin or Streak multipliers.",
+                18,
+                new Vector2(0f, 222f),
+                new Vector2(880f, 52f),
+                new Color(0.86f, 0.91f, 1f));
+            intro.lineSpacing = 1.25f;
+
+            // 2. Structured Paytable Table Header
+            Image headerBar = CreateImage("PaytableHeader", root.transform, null, new Vector2(0f, 166f), new Vector2(920f, 34f));
+            headerBar.color = new Color(0.16f, 0.12f, 0.38f, 0.92f);
+            headerBar.raycastTarget = false;
+
+            CreateTableText("ColSymbol", headerBar.transform, font, "SYMBOL", 15, new Vector2(-395f, 0f), new Vector2(110f, 28f), new Color(1f, 0.85f, 0.35f), TextAnchor.MiddleLeft);
+            CreateTableText("ColCombo", headerBar.transform, font, "3 OF A KIND", 15, new Vector2(-175f, 0f), new Vector2(240f, 28f), new Color(1f, 0.85f, 0.35f), TextAnchor.MiddleLeft);
+            CreateTableText("ColPayout", headerBar.transform, font, "PAYOUT", 15, new Vector2(65f, 0f), new Vector2(160f, 28f), new Color(1f, 0.85f, 0.35f), TextAnchor.MiddleCenter);
+            CreateTableText("ColBonus", headerBar.transform, font, "BONUS / TIER", 15, new Vector2(305f, 0f), new Vector2(270f, 28f), new Color(1f, 0.85f, 0.35f), TextAnchor.MiddleRight);
+
+            // 3. 4 Symbol Rows using actual symbol assets
+            float startY = 118f;
+            float rowStep = 55f;
+            int rowIdx = 0;
+            for (int i = config.Symbols.Count - 1; i >= 0; i--)
+            {
+                SlotSymbolData sym = config.Symbols[i];
+                float y = startY - (rowIdx * rowStep);
+                rowIdx++;
+
+                Image rowCard = CreateImage($"RuleRow_{sym.SymbolId}", root.transform, null, new Vector2(0f, y), new Vector2(920f, 46f));
+                rowCard.color = (rowIdx % 2 == 1) ? new Color(0.06f, 0.04f, 0.18f, 0.82f) : new Color(0.09f, 0.06f, 0.24f, 0.82f);
+                rowCard.raycastTarget = false;
+                Outline rowOutline = rowCard.gameObject.AddComponent<Outline>();
+                rowOutline.effectColor = new Color(0.45f, 0.35f, 0.85f, 0.30f);
+                rowOutline.effectDistance = new Vector2(1f, -1f);
+
+                Image icon = CreateImage("Icon", rowCard.transform, sym.Sprite, new Vector2(-410f, 0f), new Vector2(36f, 36f));
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+
+                CreateTableText("Name", rowCard.transform, font, sym.DisplayName, 20, new Vector2(-175f, 0f), new Vector2(240f, 38f), sym.AccentColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+                CreateTableText("Multiplier", rowCard.transform, font, $"{sym.ThreeOfAKindMultiplier}x Bet", 20, new Vector2(65f, 0f), new Vector2(160f, 38f), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+
+                string bonusText = sym.IsJackpotSymbol
+                    ? $"+{sym.FreeSpinsOnWin} Free Spins  •  JACKPOT"
+                    : sym.FreeSpinsOnWin > 0
+                        ? $"+{sym.FreeSpinsOnWin} Free Spins"
+                        : "Standard Match";
+                Color bonusColor = sym.IsJackpotSymbol
+                    ? new Color(1f, 0.82f, 0.25f)
+                    : sym.FreeSpinsOnWin > 0
+                        ? new Color(0.45f, 1f, 0.65f)
+                        : new Color(0.72f, 0.76f, 0.88f);
+                CreateTableText("Bonus", rowCard.transform, font, bonusText, 18, new Vector2(305f, 0f), new Vector2(270f, 38f), bonusColor, TextAnchor.MiddleRight, FontStyle.Bold);
+            }
+
+            // 4. Bottom Two-Column Feature & Controls Cards with Asset Icons
+            Sprite bellSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Symbols/slot-symbol3.png");
+            CreateRuleFeatureCard(
+                "BonusCard",
+                root.transform,
+                font,
+                new Vector2(-234f, -168f),
+                new Vector2(452f, 150f),
+                bellSprite,
+                "BONUS MECHANICS",
+                $"• Free Spins: Costs 0G and applies an automatic {config.FreeSpinMultiplier:0.#}x win multiplier.\n• Win Streak: Consecutive wins scale multipliers up (1x → 1.5x → 2x → 3x).");
+
+            CreateRuleFeatureCard(
+                "ControlsCard",
+                root.transform,
+                font,
+                new Vector2(234f, -168f),
+                new Vector2(452f, 150f),
+                leverSprite,
+                "CONTROLS & SHORTCUTS",
+                "• Spin: Click SPIN, pull either Lever, or press Space / Enter.\n• Wager & Popups: Use < / > (Left / Right) to change bet; Esc to close.");
+
+            return root;
+        }
+
+        private static void CreateRuleFeatureCard(
+            string name,
+            Transform parent,
+            Font font,
+            Vector2 pos,
+            Vector2 size,
+            Sprite iconSprite,
+            string title,
+            string body)
+        {
+            Image card = CreateImage(name, parent, null, pos, size);
+            card.color = new Color(0.06f, 0.04f, 0.19f, 0.88f);
+            card.raycastTarget = false;
+            Outline outline = card.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.55f, 0.38f, 0.98f, 0.55f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            if (iconSprite != null)
+            {
+                Image icon = CreateImage("CardIcon", card.transform, iconSprite, new Vector2(-184f, 44f), new Vector2(34f, 34f));
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+            }
+
+            CreateTableText("CardTitle", card.transform, font, title, 18, new Vector2(20f, 44f), new Vector2(350f, 32f), new Color(1f, 0.85f, 0.32f), TextAnchor.MiddleLeft, FontStyle.Bold);
+            Text bodyTxt = CreateTableText("CardBody", card.transform, font, body, 16, new Vector2(0f, -18f), new Vector2(412f, 88f), new Color(0.88f, 0.92f, 1f), TextAnchor.UpperLeft);
+            bodyTxt.lineSpacing = 1.32f;
+        }
+
+        private static Text CreateTableText(
+            string name,
+            Transform parent,
+            Font font,
+            string content,
+            int fontSize,
+            Vector2 pos,
+            Vector2 size,
+            Color color,
+            TextAnchor alignment,
+            FontStyle style = FontStyle.Normal)
+        {
+            Text txt = CreateText(name, parent, font, content, fontSize, pos, size, color, style);
+            txt.alignment = alignment;
+            return txt;
         }
 
         private static GameObject CreateAnchoredPanel(

@@ -11,6 +11,7 @@ namespace UnderpinSlot.UI
     public class PopupModalView : MonoBehaviour
     {
         [SerializeField] private GameObject rootPanel;
+        [SerializeField] private GameObject rulesContentRoot;
         [SerializeField] private Text titleText;
         [SerializeField] private Text bodyText;
         [SerializeField] private Button yesButton;
@@ -43,15 +44,17 @@ namespace UnderpinSlot.UI
             _onYes = onYes;
             _onNo = onNo;
 
+            if (rulesContentRoot != null) rulesContentRoot.SetActive(false);
             if (titleText != null) titleText.text = title;
             if (bodyText != null)
             {
+                bodyText.gameObject.SetActive(true);
                 bodyText.text = body;
                 bodyText.alignment = TextAnchor.MiddleCenter;
                 bodyText.fontSize = 28;
-                bodyText.lineSpacing = 1.2f;
-                bodyText.rectTransform.anchoredPosition = new Vector2(0f, 30f);
-                bodyText.rectTransform.sizeDelta = new Vector2(800f, 220f);
+                bodyText.lineSpacing = 1.25f;
+                bodyText.rectTransform.anchoredPosition = new Vector2(0f, 38f);
+                bodyText.rectTransform.sizeDelta = new Vector2(880f, 240f);
             }
 
             if (yesButton != null) yesButton.gameObject.SetActive(true);
@@ -64,16 +67,35 @@ namespace UnderpinSlot.UI
             _onYes = onClosed;
             _onNo = onClosed;
 
+            if (rulesContentRoot != null) rulesContentRoot.SetActive(false);
             if (titleText != null) titleText.text = title;
             if (bodyText != null)
             {
+                bodyText.gameObject.SetActive(true);
                 bodyText.text = body;
                 bodyText.alignment = TextAnchor.MiddleLeft;
                 bodyText.fontSize = 22;
-                bodyText.lineSpacing = 1.24f;
+                bodyText.lineSpacing = 1.32f;
                 bodyText.rectTransform.anchoredPosition = new Vector2(0f, -24f);
-                bodyText.rectTransform.sizeDelta = new Vector2(760f, 380f);
+                bodyText.rectTransform.sizeDelta = new Vector2(880f, 460f);
             }
+
+            if (yesButton != null) yesButton.gameObject.SetActive(false);
+            if (noButton != null) noButton.gameObject.SetActive(false);
+            if (rootPanel != null) rootPanel.SetActive(true);
+        }
+
+        /// <summary>
+        /// Displays the structured visual Paytable &amp; Bonus Rules layout.
+        /// </summary>
+        public void ShowRules(string title, Action onClosed)
+        {
+            _onYes = onClosed;
+            _onNo = onClosed;
+
+            if (titleText != null) titleText.text = title;
+            if (bodyText != null) bodyText.gameObject.SetActive(false);
+            if (rulesContentRoot != null) rulesContentRoot.SetActive(true);
 
             if (yesButton != null) yesButton.gameObject.SetActive(false);
             if (noButton != null) noButton.gameObject.SetActive(false);
@@ -94,7 +116,8 @@ namespace UnderpinSlot.UI
             Text body,
             Button yes,
             Button no,
-            Button close)
+            Button close,
+            GameObject rulesContent = null)
         {
             rootPanel = root;
             titleText = title;
@@ -102,6 +125,7 @@ namespace UnderpinSlot.UI
             yesButton = yes;
             noButton = no;
             closeButton = close;
+            rulesContentRoot = rulesContent;
         }
 
         private void HandleYes()
