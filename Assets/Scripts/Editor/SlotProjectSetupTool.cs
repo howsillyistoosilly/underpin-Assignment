@@ -74,8 +74,8 @@ namespace UnderpinSlot.Editor
             ConfigureSingleSprite("Assets/UI/Machine/slot-machine3.png", FilterMode.Point);
             ConfigureSingleSprite("Assets/UI/Machine/slot-machine4.png", FilterMode.Point);
             ConfigureSingleSprite("Assets/UI/Machine/slot-machine5.png", FilterMode.Point);
-            ConfigureSlicedSprite("Assets/UI/Machine/slot_machine_Middle_box.png", FilterMode.Bilinear, new Vector4(72f, 58f, 72f, 58f));
-            ConfigureSlicedSprite("Assets/UI/Dialogs/popup.png", FilterMode.Bilinear, new Vector4(140f, 130f, 140f, 130f));
+            ConfigureSingleSprite("Assets/UI/Machine/slot_machine_Middle_box.png", FilterMode.Bilinear);
+            ConfigureSlicedSprite("Assets/UI/Dialogs/popup.png", FilterMode.Bilinear, new Vector4(130f, 125f, 130f, 125f));
 
             ConfigureSingleSprite("Assets/UI/Symbols/slot-symbol1.png", FilterMode.Point);
             ConfigureSingleSprite("Assets/UI/Symbols/slot-symbol2.png", FilterMode.Point);
@@ -378,52 +378,49 @@ namespace UnderpinSlot.Editor
             deckBg.color = new Color(0.06f, 0.04f, 0.16f, 0.92f);
 
             // Credits box
-            Image creditsBox = CreateSlicedImage("CreditsBox", deck.transform, boxSprite, new Vector2(-610f, 0f), new Vector2(340f, 134f));
-            CreateText("CreditsCaption", creditsBox.transform, font, "CREDITS", 18, new Vector2(0f, 25f), new Vector2(260f, 30f), new Color(1f, 0.85f, 0.35f), FontStyle.Bold);
-            Text creditsText = CreateText("CreditsValue", creditsBox.transform, font, "1,000G", 36, new Vector2(0f, -15f), new Vector2(270f, 50f), Color.white, FontStyle.Bold);
+            Image creditsBox = CreateImage("CreditsBox", deck.transform, boxSprite, new Vector2(-610f, 0f), new Vector2(340f, 140f));
+            CreateText("CreditsCaption", creditsBox.transform, font, "CREDITS", 18, new Vector2(0f, 25f), new Vector2(260f, 28f), new Color(1f, 0.85f, 0.35f), FontStyle.Bold);
+            Text creditsText = CreateText("CreditsValue", creditsBox.transform, font, "1,000G", 36, new Vector2(0f, -13f), new Vector2(270f, 48f), Color.white, FontStyle.Bold);
 
             // Bet selector (< BET 10G >)
-            Image betBox = CreateSlicedImage("BetBox", deck.transform, boxSprite, new Vector2(-205f, 0f), new Vector2(400f, 134f));
-            Text betText = CreateText("BetValue", betBox.transform, font, "BET 10G", 30, Vector2.zero, new Vector2(190f, 52f), Color.white, FontStyle.Bold);
-            Button betPrevBtn = CreateSpriteButton("BetPrevButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-04.png", "LeftBtn", new Vector2(-132f, 0f), new Vector2(62f, 62f));
-            Button betNextBtn = CreateSpriteButton("BetNextButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-03.png", "RightBtn", new Vector2(132f, 0f), new Vector2(62f, 62f));
+            Image betBox = CreateImage("BetBox", deck.transform, boxSprite, new Vector2(-205f, 0f), new Vector2(400f, 140f));
+            Text betText = CreateText("BetValue", betBox.transform, font, "BET 10G", 30, Vector2.zero, new Vector2(190f, 50f), Color.white, FontStyle.Bold);
+            Button betPrevBtn = CreateSpriteButton("BetPrevButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-04.png", "LeftBtn", new Vector2(-128f, 0f), new Vector2(60f, 60f));
+            Button betNextBtn = CreateSpriteButton("BetNextButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-03.png", "RightBtn", new Vector2(128f, 0f), new Vector2(60f, 60f));
 
-            // Prominent SPIN button with golden glow frame + subtle pulse animation
-            Button spinBtn = CreateStyledButton("SpinButton", deck.transform, boxSprite, new Vector2(205f, 0f), new Vector2(330f, 134f), Color.white, "SPIN", 38, font, out Text spinLabel);
-            spinLabel.rectTransform.anchoredPosition = new Vector2(0f, 6f);
-            Text spinHint = CreateText("SpinHint", spinBtn.transform, font, "SPACE / LEVER", 14, new Vector2(0f, -30f), new Vector2(220f, 24f), new Color(1f, 0.88f, 0.55f, 0.85f), FontStyle.Bold);
-            Outline spinGlow = spinBtn.gameObject.AddComponent<Outline>();
-            spinGlow.effectColor = new Color(1f, 0.82f, 0.22f, 0.9f);
-            spinGlow.effectDistance = new Vector2(3f, -3f);
+            // Prominent SPIN button with subtle pulse animation
+            Button spinBtn = CreateStyledButton("SpinButton", deck.transform, boxSprite, new Vector2(205f, 0f), new Vector2(336f, 140f), Color.white, "SPIN", 38, font, out Text spinLabel);
+            spinLabel.rectTransform.anchoredPosition = new Vector2(0f, 8f);
+            CreateText("SpinHint", spinBtn.transform, font, "SPACE / LEVER", 14, new Vector2(0f, -24f), new Vector2(220f, 22f), new Color(1f, 0.88f, 0.55f, 0.90f), FontStyle.Bold);
             AttachSpinPulseAnimator(spinBtn.gameObject);
 
             // Last Win box
-            Image winBox = CreateSlicedImage("LastWinBox", deck.transform, boxSprite, new Vector2(610f, 0f), new Vector2(340f, 134f));
-            CreateText("LastWinCaption", winBox.transform, font, "LAST WIN", 18, new Vector2(0f, 25f), new Vector2(260f, 30f), new Color(1f, 0.85f, 0.35f), FontStyle.Bold);
-            Text lastWinText = CreateText("LastWinValue", winBox.transform, font, "0G", 36, new Vector2(0f, -15f), new Vector2(270f, 50f), new Color(0.55f, 1f, 0.65f), FontStyle.Bold);
+            Image winBox = CreateImage("LastWinBox", deck.transform, boxSprite, new Vector2(610f, 0f), new Vector2(340f, 140f));
+            CreateText("LastWinCaption", winBox.transform, font, "LAST WIN", 18, new Vector2(0f, 25f), new Vector2(260f, 28f), new Color(1f, 0.85f, 0.35f), FontStyle.Bold);
+            Text lastWinText = CreateText("LastWinValue", winBox.transform, font, "0G", 36, new Vector2(0f, -13f), new Vector2(270f, 48f), new Color(0.55f, 1f, 0.65f), FontStyle.Bold);
 
-            // 4. Right Side Status & Paytable Panel (9-sliced for crisp corners & uniform borders)
+            // 4. Right Side Status & Paytable Panel (9-sliced with pixelsPerUnitMultiplier for crisp slim rim)
             Sprite popupSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Dialogs/popup.png");
-            Image sidePanel = CreateSlicedImage("SideInfoPanel", canvasGo.transform, popupSprite, new Vector2(545f, 95f), new Vector2(640f, 710f));
+            Image sidePanel = CreateSlicedImage("SideInfoPanel", canvasGo.transform, popupSprite, new Vector2(545f, 95f), new Vector2(640f, 710f), 2.3f);
 
-            CreateText("SideTitle", sidePanel.transform, font, "JACKPOT SLOTS", 34, new Vector2(0f, 276f), new Vector2(520f, 48f), new Color(1f, 0.84f, 0.28f), FontStyle.Bold);
+            CreateText("SideTitle", sidePanel.transform, font, "JACKPOT SLOTS", 32, new Vector2(0f, 266f), new Vector2(520f, 46f), new Color(1f, 0.84f, 0.28f), FontStyle.Bold);
 
             // Status Banner inside middle box
-            Image bannerBox = CreateSlicedImage("BannerBox", sidePanel.transform, boxSprite, new Vector2(0f, 182f), new Vector2(536f, 112f));
-            Text bannerMsg = CreateText("BannerMessage", bannerBox.transform, font, "PULL LEVER OR PRESS SPIN!", 24, Vector2.zero, new Vector2(468f, 76f), Color.white, FontStyle.Bold);
+            Image bannerBox = CreateImage("BannerBox", sidePanel.transform, boxSprite, new Vector2(0f, 178f), new Vector2(536f, 114f));
+            Text bannerMsg = CreateText("BannerMessage", bannerBox.transform, font, "PULL LEVER OR PRESS SPIN!", 23, Vector2.zero, new Vector2(440f, 66f), Color.white, FontStyle.Bold);
             WinBannerAnimator winBanner = bannerBox.gameObject.AddComponent<WinBannerAnimator>();
             winBanner.Configure(bannerMsg, bannerBox, payline);
 
             // Bonus badge
-            Text bonusBadgeText = CreateText("BonusBadge", sidePanel.transform, font, "MATCH 3 SYMBOLS TO WIN", 21, new Vector2(0f, 102f), new Vector2(520f, 36f), new Color(0.82f, 0.86f, 1f), FontStyle.Bold);
+            Text bonusBadgeText = CreateText("BonusBadge", sidePanel.transform, font, "MATCH 3 SYMBOLS TO WIN", 20, new Vector2(0f, 96f), new Vector2(520f, 34f), new Color(0.82f, 0.86f, 1f), FontStyle.Bold);
 
             // Compact Visual Paytable Rows on Side Panel (3-column aligned cards)
             BuildMiniPaytable(sidePanel.transform, config, font);
 
             // Bottom utility buttons on Side Panel: RULES, SFX, RESET (X)
-            Button paytableBtn = CreateStyledButton("PaytableButton", sidePanel.transform, boxSprite, new Vector2(-155f, -252f), new Vector2(182f, 76f), new Color(0.42f, 0.62f, 1f), "RULES", 22, font, out _);
-            Button muteBtn = CreateStyledButton("MuteButton", sidePanel.transform, boxSprite, new Vector2(55f, -252f), new Vector2(182f, 76f), new Color(0.55f, 0.55f, 0.85f), "SFX: ON", 22, font, out Text muteLabel);
-            Button resetBtn = CreateSpriteButton("ResetButton", sidePanel.transform, "Assets/UI/Buttons/slot_machine_buttons-02.png", "CloseBtn", new Vector2(215f, -252f), new Vector2(72f, 72f));
+            Button paytableBtn = CreateStyledButton("PaytableButton", sidePanel.transform, boxSprite, new Vector2(-155f, -244f), new Vector2(182f, 80f), new Color(0.42f, 0.62f, 1f), "RULES", 22, font, out _);
+            Button muteBtn = CreateStyledButton("MuteButton", sidePanel.transform, boxSprite, new Vector2(55f, -244f), new Vector2(182f, 80f), new Color(0.55f, 0.55f, 0.85f), "SFX: ON", 22, font, out Text muteLabel);
+            Button resetBtn = CreateSpriteButton("ResetButton", sidePanel.transform, "Assets/UI/Buttons/slot_machine_buttons-02.png", "CloseBtn", new Vector2(215f, -244f), new Vector2(68f, 68f));
 
             // 5. Modal Popup Dialog (Popup.png + Yes_No_Btn.png)
             GameObject modalBackdrop = CreatePanel("PopupModalBackdrop", canvasGo.transform, Vector2.zero, new Vector2(1920f, 1080f));
@@ -431,14 +428,14 @@ namespace UnderpinSlot.Editor
             Image modalDim = modalBackdrop.AddComponent<Image>();
             modalDim.color = new Color(0f, 0f, 0f, 0.70f);
 
-            Image modalBox = CreateSlicedImage("PopupFrame", modalBackdrop.transform, popupSprite, Vector2.zero, new Vector2(980f, 620f));
-            Text modalTitle = CreateText("ModalTitle", modalBox.transform, font, "TITLE", 36, new Vector2(0f, 222f), new Vector2(780f, 54f), new Color(1f, 0.85f, 0.3f), FontStyle.Bold);
-            Text modalBody = CreateText("ModalBody", modalBox.transform, font, "Body text", 24, new Vector2(0f, 30f), new Vector2(800f, 220f), Color.white);
+            Image modalBox = CreateSlicedImage("PopupFrame", modalBackdrop.transform, popupSprite, Vector2.zero, new Vector2(980f, 620f), 2.3f);
+            Text modalTitle = CreateText("ModalTitle", modalBox.transform, font, "TITLE", 34, new Vector2(0f, 206f), new Vector2(760f, 52f), new Color(1f, 0.85f, 0.3f), FontStyle.Bold);
+            Text modalBody = CreateText("ModalBody", modalBox.transform, font, "Body text", 24, new Vector2(0f, 26f), new Vector2(780f, 220f), Color.white);
             modalBody.alignment = TextAnchor.MiddleCenter;
 
-            Button yesBtn = CreateYesNoButton("YesButton", modalBox.transform, "YES", new Vector2(-185f, -180f), new Vector2(260f, 96f));
-            Button noBtn = CreateYesNoButton("NoButton", modalBox.transform, "NO", new Vector2(185f, -180f), new Vector2(260f, 96f));
-            Button modalCloseBtn = CreateSpriteButton("ModalCloseButton", modalBox.transform, "Assets/UI/Buttons/slot_machine_buttons-02.png", "CloseBtn", new Vector2(422f, 232f), new Vector2(68f, 68f));
+            Button yesBtn = CreateYesNoButton("YesButton", modalBox.transform, "YES", new Vector2(-180f, -165f), new Vector2(250f, 92f));
+            Button noBtn = CreateYesNoButton("NoButton", modalBox.transform, "NO", new Vector2(180f, -165f), new Vector2(250f, 92f));
+            Button modalCloseBtn = CreateSpriteButton("ModalCloseButton", modalBox.transform, "Assets/UI/Buttons/slot_machine_buttons-02.png", "CloseBtn", new Vector2(405f, 212f), new Vector2(64f, 64f));
 
             PopupModalView popupView = canvasGo.AddComponent<PopupModalView>();
             popupView.Configure(modalBackdrop, modalTitle, modalBody, yesBtn, noBtn, modalCloseBtn);
@@ -507,10 +504,11 @@ namespace UnderpinSlot.Editor
             }
         }
 
-        private static Image CreateSlicedImage(string name, Transform parent, Sprite sprite, Vector2 pos, Vector2 size)
+        private static Image CreateSlicedImage(string name, Transform parent, Sprite sprite, Vector2 pos, Vector2 size, float ppuMultiplier = 1f)
         {
             Image img = CreateImage(name, parent, sprite, pos, size);
             img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = ppuMultiplier;
             return img;
         }
 
@@ -600,7 +598,7 @@ namespace UnderpinSlot.Editor
             string name, Transform parent, Sprite bgSprite, Vector2 pos, Vector2 size,
             Color tint, string label, int fontSize, Font font, out Text labelText)
         {
-            Image img = CreateSlicedImage(name, parent, bgSprite, pos, size);
+            Image img = CreateImage(name, parent, bgSprite, pos, size);
             img.color = tint;
             Button btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;

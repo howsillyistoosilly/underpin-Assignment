@@ -69,10 +69,10 @@ namespace UnderpinSlot.UI
             {
                 bodyText.text = body;
                 bodyText.alignment = TextAnchor.MiddleLeft;
-                bodyText.fontSize = 23;
-                bodyText.lineSpacing = 1.28f;
+                bodyText.fontSize = 22;
+                bodyText.lineSpacing = 1.24f;
                 bodyText.rectTransform.anchoredPosition = new Vector2(0f, -24f);
-                bodyText.rectTransform.sizeDelta = new Vector2(800f, 410f);
+                bodyText.rectTransform.sizeDelta = new Vector2(760f, 380f);
             }
 
             if (yesButton != null) yesButton.gameObject.SetActive(false);
