@@ -44,7 +44,15 @@ namespace UnderpinSlot.UI
             _onNo = onNo;
 
             if (titleText != null) titleText.text = title;
-            if (bodyText != null) bodyText.text = body;
+            if (bodyText != null)
+            {
+                bodyText.text = body;
+                bodyText.alignment = TextAnchor.MiddleCenter;
+                bodyText.fontSize = 28;
+                bodyText.lineSpacing = 1.2f;
+                bodyText.rectTransform.anchoredPosition = new Vector2(0f, 30f);
+                bodyText.rectTransform.sizeDelta = new Vector2(800f, 220f);
+            }
 
             if (yesButton != null) yesButton.gameObject.SetActive(true);
             if (noButton != null) noButton.gameObject.SetActive(true);
@@ -57,7 +65,15 @@ namespace UnderpinSlot.UI
             _onNo = onClosed;
 
             if (titleText != null) titleText.text = title;
-            if (bodyText != null) bodyText.text = body;
+            if (bodyText != null)
+            {
+                bodyText.text = body;
+                bodyText.alignment = TextAnchor.MiddleLeft;
+                bodyText.fontSize = 23;
+                bodyText.lineSpacing = 1.28f;
+                bodyText.rectTransform.anchoredPosition = new Vector2(0f, -24f);
+                bodyText.rectTransform.sizeDelta = new Vector2(800f, 410f);
+            }
 
             if (yesButton != null) yesButton.gameObject.SetActive(false);
             if (noButton != null) noButton.gameObject.SetActive(false);

@@ -444,18 +444,25 @@ namespace UnderpinSlot.Core
         private string BuildPaytableDescription()
         {
             System.Text.StringBuilder sb = new System.Text.StringBuilder();
-            sb.AppendLine("Match 3 identical symbols across all reels to win!\n");
+            sb.AppendLine("HOW TO WIN");
+            sb.AppendLine("  Match all 3 symbols across the center payline.");
+            sb.AppendLine();
+            sb.AppendLine("PAYOUTS (3 OF A KIND)");
 
-            for (int i = 0; i < config.Symbols.Count; i++)
+            for (int i = config.Symbols.Count - 1; i >= 0; i--)
             {
                 SlotSymbolData s = config.Symbols[i];
-                string bonusNote = s.FreeSpinsOnWin > 0 ? $" + {s.FreeSpinsOnWin} FREE SPINS" : string.Empty;
-                string jackpotNote = s.IsJackpotSymbol ? " [JACKPOT]" : string.Empty;
-                sb.AppendLine($"• 3x {s.DisplayName}: {s.ThreeOfAKindMultiplier}x Bet{bonusNote}{jackpotNote}");
+                string bonusNote = s.FreeSpinsOnWin > 0 ? $"  +  {s.FreeSpinsOnWin} Free Spins" : string.Empty;
+                string jackpotNote = s.IsJackpotSymbol ? "  [JACKPOT]" : string.Empty;
+                sb.AppendLine($"  • {s.DisplayName}:  {s.ThreeOfAKindMultiplier}x Bet{bonusNote}{jackpotNote}");
             }
 
-            sb.AppendLine($"\nBONUS: Free Spins apply a {config.FreeSpinMultiplier:0.#}x multiplier!");
-            sb.AppendLine("STREAK: Consecutive wins scale multiplier up to 3x!");
+            sb.AppendLine();
+            sb.AppendLine("BONUS FEATURES");
+            sb.AppendLine($"  • Free Spins:  0G wager & automatic {config.FreeSpinMultiplier:0.#}x payout multiplier.");
+            sb.AppendLine("  • Win Streak:  Consecutive wins scale multiplier (1x -> 1.5x -> 2x -> 3x).");
+            sb.AppendLine();
+            sb.Append("CONTROLS:  Space/Enter = Spin  |  Left/Right = Bet  |  Esc = Close");
             return sb.ToString();
         }
     }
