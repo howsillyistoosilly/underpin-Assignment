@@ -542,29 +542,29 @@ namespace UnderpinSlot.Editor
             GameObject topRightHud = CreateAnchoredPanel("TopRightHud", canvasGo.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-36f, -26f), new Vector2(280f, 80f));
             Button historyBtn = CreateStyledButton("HistoryButton", topRightHud.transform, boxSprite, Vector2.zero, new Vector2(280f, 76f), new Color(0.75f, 0.52f, 1f), "WIN HISTORY", 20, font, out Text historyLabel);
 
-            // 4. Right Column of Centered Hero Group (symmetric around x=0 with Left Cabinet)
-            GameObject rightPanel = CreatePanel("RightControlsRoot", canvasGo.transform, new Vector2(401f, 6f), new Vector2(540f, 620f));
+            // 4. Right Column of Centered Hero Group (all 3 main rectangles strictly center-aligned at x=0 with identical width)
+            GameObject rightPanel = CreatePanel("RightControlsRoot", canvasGo.transform, new Vector2(395f, 6f), new Vector2(540f, 620f));
 
-            Image bannerBox = CreateImage("BannerBox", rightPanel.transform, boxSprite, new Vector2(0f, 196f), new Vector2(500f, 108f));
-            Text bannerMsg = CreateText("BannerMessage", bannerBox.transform, font, "PULL LEVER OR PRESS SPIN!", 23, Vector2.zero, new Vector2(420f, 66f), Color.white, FontStyle.Bold);
+            Image bannerBox = CreateImage("BannerBox", rightPanel.transform, boxSprite, new Vector2(0f, 186f), new Vector2(420f, 108f));
+            Text bannerMsg = CreateText("BannerMessage", bannerBox.transform, font, "PULL LEVER OR PRESS SPIN!", 22, Vector2.zero, new Vector2(376f, 68f), Color.white, FontStyle.Bold);
             WinBannerAnimator winBanner = bannerBox.gameObject.AddComponent<WinBannerAnimator>();
             winBanner.Configure(bannerMsg, bannerBox, paylineEdges);
 
-            // Big SPIN button with extended animated lever attached to its right edge.
-            Button spinBtn = CreateStyledButton("SpinButton", rightPanel.transform, boxSprite, new Vector2(-24f, 24f), new Vector2(380f, 150f), Color.white, "SPIN", 44, font, out Text spinLabel);
+            // Big SPIN button centered cleanly at x=0 with the extended animated lever mounted on its outer right edge.
+            Button spinBtn = CreateStyledButton("SpinButton", rightPanel.transform, boxSprite, new Vector2(0f, 22f), new Vector2(420f, 148f), Color.white, "SPIN", 44, font, out Text spinLabel);
             spinLabel.rectTransform.anchoredPosition = new Vector2(0f, 10f);
             CreateText("SpinHint", spinBtn.transform, font, "SPACE / LEVER", 15, new Vector2(0f, -26f), new Vector2(240f, 24f), new Color(1f, 0.88f, 0.55f, 0.92f), FontStyle.Bold);
             AttachSpinPulseAnimator(spinBtn.gameObject);
 
-            // Extended lever socket & animated lever handle mounted flush on SpinButton's right side.
-            Image leverSocket = CreateImage("SpinButtonLeverSocket", spinBtn.transform, null, new Vector2(178f, -24f), new Vector2(42f, 34f));
+            // Extended lever socket & animated lever handle mounted flush on SpinButton's right edge (outside the 420px column).
+            Image leverSocket = CreateImage("SpinButtonLeverSocket", spinBtn.transform, null, new Vector2(198f, -24f), new Vector2(42f, 34f));
             leverSocket.color = new Color(0.24f, 0.25f, 0.48f, 1f);
             leverSocket.raycastTarget = false;
             Outline socketOutline = leverSocket.gameObject.AddComponent<Outline>();
             socketOutline.effectColor = new Color(1f, 0.78f, 0.22f, 0.9f);
             socketOutline.effectDistance = new Vector2(2f, -2f);
 
-            Image buttonLeverImg = CreateImage("SpinButtonLeverGraphic", spinBtn.transform, leverHandleSprite, new Vector2(200f, -28f), new Vector2(66f, 190f));
+            Image buttonLeverImg = CreateImage("SpinButtonLeverGraphic", spinBtn.transform, leverHandleSprite, new Vector2(222f, -28f), new Vector2(66f, 190f));
             buttonLeverImg.rectTransform.pivot = new Vector2(0.5f, 0.1f);
             buttonLeverImg.preserveAspect = true;
             Button buttonLeverBtn = buttonLeverImg.gameObject.AddComponent<Button>();
@@ -572,13 +572,13 @@ namespace UnderpinSlot.Editor
             LeverAnimator buttonLeverAnimator = buttonLeverImg.gameObject.AddComponent<LeverAnimator>();
             buttonLeverAnimator.Configure(buttonLeverImg, leverHandleSprite, leverHandleSprite, buttonLeverBtn, useTransformPull: true, dropPixels: 34f, squashY: 0.42f);
 
-            // Compact Bet Adjuster Bar directly below the SPIN button.
-            Image betBox = CreateImage("BetBox", rightPanel.transform, boxSprite, new Vector2(0f, -134f), new Vector2(400f, 112f));
-            Text betText = CreateText("BetValue", betBox.transform, font, "BET 10G", 29, Vector2.zero, new Vector2(190f, 48f), Color.white, FontStyle.Bold);
-            Button betPrevBtn = CreateSpriteButton("BetPrevButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-04.png", "LeftBtn", new Vector2(-128f, 0f), new Vector2(56f, 56f));
-            Button betNextBtn = CreateSpriteButton("BetNextButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-03.png", "RightBtn", new Vector2(128f, 0f), new Vector2(56f, 56f));
+            // Compact Bet Adjuster Bar matching the 420px column alignment and equal 36px vertical spacing.
+            Image betBox = CreateImage("BetBox", rightPanel.transform, boxSprite, new Vector2(0f, -142f), new Vector2(420f, 108f));
+            Text betText = CreateText("BetValue", betBox.transform, font, "BET 10G", 29, Vector2.zero, new Vector2(200f, 48f), Color.white, FontStyle.Bold);
+            Button betPrevBtn = CreateSpriteButton("BetPrevButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-04.png", "LeftBtn", new Vector2(-136f, 0f), new Vector2(56f, 56f));
+            Button betNextBtn = CreateSpriteButton("BetNextButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-03.png", "RightBtn", new Vector2(136f, 0f), new Vector2(56f, 56f));
 
-            CreateText("QuickPayHint", rightPanel.transform, font, "7: 50x (+3 Free)  |  BAR: 20x  |  Bell: 10x (+2 Free)  |  Cherry: 5x", 17, new Vector2(0f, -220f), new Vector2(540f, 32f), new Color(1f, 0.86f, 0.42f, 0.92f), FontStyle.Bold);
+            CreateText("QuickPayHint", rightPanel.transform, font, "7: 50x (+3 Free)  |  BAR: 20x  |  Bell: 10x (+2 Free)  |  Cherry: 5x", 16, new Vector2(0f, -228f), new Vector2(540f, 32f), new Color(1f, 0.86f, 0.42f, 0.92f), FontStyle.Bold);
 
             // 5. Bottom Floating Utility Icons (centered at bottom with 28px padding, zero solid bar)
             GameObject bottomFloating = CreateAnchoredPanel("BottomFloatingControls", canvasGo.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(640f, 72f));
