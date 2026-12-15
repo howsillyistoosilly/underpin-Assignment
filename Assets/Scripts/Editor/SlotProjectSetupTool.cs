@@ -357,8 +357,9 @@ namespace UnderpinSlot.Editor
 
             // Center payline highlight boxes framing the winning symbol slot on each reel.
             List<Image> paylineEdges = new List<Image>(12);
-            Color paylineBorderColor = new Color(1f, 0.82f, 0.22f, 0.85f);
-            Color paylineFillColor = new Color(1f, 0.85f, 0.25f, 0.08f);
+            Color paylineBorderColor = new Color(0f, 0.90f, 0.46f, 0.96f);
+            Color paylineFillColor = new Color(0f, 0.90f, 0.46f, 0.13f);
+            Color paylineOutlineColor = new Color(0.05f, 0.12f, 0.16f, 0.90f);
             for (int i = 0; i < 3; i++)
             {
                 GameObject boxGo = CreatePanel($"PaylineBox_{i}", cabinetRoot.transform, new Vector2(reelX[i], -38.5f), new Vector2(104f, 96f));
@@ -366,7 +367,7 @@ namespace UnderpinSlot.Editor
                 fill.color = paylineFillColor;
                 fill.raycastTarget = false;
 
-                const float t = 3f;
+                const float t = 4f;
                 Image top = CreateImage("Top", boxGo.transform, null, new Vector2(0f, 48f - t * 0.5f), new Vector2(104f, t));
                 Image bot = CreateImage("Bottom", boxGo.transform, null, new Vector2(0f, -48f + t * 0.5f), new Vector2(104f, t));
                 Image left = CreateImage("Left", boxGo.transform, null, new Vector2(-52f + t * 0.5f, 0f), new Vector2(t, 96f));
@@ -377,6 +378,9 @@ namespace UnderpinSlot.Editor
                 {
                     edge.color = paylineBorderColor;
                     edge.raycastTarget = false;
+                    Outline edgeOutline = edge.gameObject.AddComponent<Outline>();
+                    edgeOutline.effectColor = paylineOutlineColor;
+                    edgeOutline.effectDistance = new Vector2(1.2f, -1.2f);
                     paylineEdges.Add(edge);
                 }
             }

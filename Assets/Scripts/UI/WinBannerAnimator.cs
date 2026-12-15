@@ -21,7 +21,7 @@ namespace UnderpinSlot.UI
         private static readonly Color WinColor = new Color(1f, 0.85f, 0.25f);
         private static readonly Color JackpotColor = new Color(1f, 0.45f, 0.15f);
         private static readonly Color MissColor = new Color(0.75f, 0.78f, 0.88f);
-        private static readonly Color DefaultPaylineColor = new Color(1f, 0.82f, 0.22f, 0.85f);
+        private static readonly Color DefaultPaylineColor = new Color(0f, 0.90f, 0.46f, 0.96f);
 
         public void ShowIdle()
         {
