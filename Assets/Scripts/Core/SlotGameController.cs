@@ -1,0 +1,414 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnderpinSlot.Audio;
+using UnderpinSlot.Bonus;
+using UnderpinSlot.Data;
+using UnderpinSlot.Reels;
+using UnderpinSlot.UI;
+
+namespace UnderpinSlot.Core
+{
+    /// <summary>
+    /// Top-level coordinator that wires RNG, Economy, Reels, Bonus Features, Audio, and UI.
+    /// </summary>
+    public class SlotGameController : MonoBehaviour
+    {
+        [Header("Configuration")]
+        [SerializeField] private SlotMachineConfig config;
+
+        [Header("Scene References")]
+        [SerializeField] private ReelStripView[] reels;
+        [SerializeField] private LeverAnimator leverAnimator;
+        [SerializeField] private SlotHudView hudView;
+        [SerializeField] private PopupModalView popupView;
+        [SerializeField] private WinBannerAnimator winBanner;
+        [SerializeField] private SlotAudioController audioController;
+
+        private CryptoRandomNumberGenerator _cryptoRng;
+        private WeightedSymbolSelector _symbolSelector;
+        private PaytableEvaluator _paytableEvaluator;
+        private PlayerWallet _wallet;
+        private BonusFeatureManager _bonusManager;
+
+        private int _betIndex;
+        private int _pendingReelsRemaining;
+        private int _activeSpinBet;
+        private bool _activeSpinWasFree;
+        private float _activeSpinMultiplier = 1f;
+        private SlotSymbolData[] _plannedOutcomes;
+
+        public SlotGameState State { get; private set; } = SlotGameState.Idle;
+        public int CurrentBet => config.BetOptions[_betIndex];
+
+        private void Awake()
+        {
+            _cryptoRng = new CryptoRandomNumberGenerator();
+            _symbolSelector = new WeightedSymbolSelector(_cryptoRng, config.Symbols);
+            _paytableEvaluator = new PaytableEvaluator();
+            _wallet = new PlayerWallet(config.StartingCredits);
+            _bonusManager = new BonusFeatureManager(config.FreeSpinMultiplier, config.StreakMultipliers);
+
+            _wallet.OnBalanceChanged += HandleBalanceChanged;
+            _bonusManager.OnBonusStateChanged += RefreshHud;
+
+            if (leverAnimator != null)
+            {
+                leverAnimator.OnLeverPulled += RequestSpin;
+            }
+
+            if (hudView != null)
+            {
+                hudView.OnSpinClicked += RequestSpin;
+                hudView.OnBetPrevClicked += HandleBetPrev;
+                hudView.OnBetNextClicked += HandleBetNext;
+                hudView.OnPaytableClicked += OpenPaytablePopup;
+                hudView.OnResetClicked += RequestResetSession;
+                hudView.OnMuteClicked += ToggleMute;
+            }
+
+            for (int i = 0; i < reels.Length; i++)
+            {
+                reels[i].Initialize(config.Symbols, i % config.Symbols.Count);
+                reels[i].OnReelStopped += HandleReelStopped;
+            }
+        }
+
+        private void Start()
+        {
+            RefreshHud();
+            SetState(SlotGameState.Idle);
+        }
+
+        private void Update()
+        {
+            // Support Space / Enter keyboard spin when idle for desktop & WebGL accessibility.
+            if (State == SlotGameState.Idle && Keyboard.current != null)
+            {
+                if (Keyboard.current.spaceKey.wasPressedThisFrame ||
+                    Keyboard.current.enterKey.wasPressedThisFrame)
+                {
+                    RequestSpin();
+                }
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_wallet != null)
+            {
+                _wallet.OnBalanceChanged -= HandleBalanceChanged;
+            }
+
+            if (_bonusManager != null)
+            {
+                _bonusManager.OnBonusStateChanged -= RefreshHud;
+            }
+
+            if (leverAnimator != null)
+            {
+                leverAnimator.OnLeverPulled -= RequestSpin;
+            }
+
+            if (hudView != null)
+            {
+                hudView.OnSpinClicked -= RequestSpin;
+                hudView.OnBetPrevClicked -= HandleBetPrev;
+                hudView.OnBetNextClicked -= HandleBetNext;
+                hudView.OnPaytableClicked -= OpenPaytablePopup;
+                hudView.OnResetClicked -= RequestResetSession;
+                hudView.OnMuteClicked -= ToggleMute;
+            }
+
+            if (reels != null)
+            {
+                for (int i = 0; i < reels.Length; i++)
+                {
+                    if (reels[i] != null)
+                    {
+                        reels[i].OnReelStopped -= HandleReelStopped;
+                    }
+                }
+            }
+
+            _cryptoRng?.Dispose();
+        }
+
+        private void HandleBetPrev() => ChangeBet(-1);
+        private void HandleBetNext() => ChangeBet(1);
+
+        /// <summary>
+        /// Cycles bet selection (-1 for lower bet, +1 for higher bet) while idle.
+        /// </summary>
+        public void ChangeBet(int delta)
+        {
+            if (State != SlotGameState.Idle)
+            {
+                return;
+            }
+
+            int count = config.BetOptions.Length;
+            _betIndex = (_betIndex + delta + count) % count;
+            audioController?.PlayButtonClick();
+            RefreshHud();
+        }
+
+        /// <summary>
+        /// Validates credits/free spins, draws RNG outcomes, and starts staggered reel animations.
+        /// </summary>
+        public void RequestSpin()
+        {
+            if (State != SlotGameState.Idle)
+            {
+                return;
+            }
+
+            bool isFreeSpin = _bonusManager.HasFreeSpins;
+            int bet = CurrentBet;
+
+            if (!isFreeSpin && !_wallet.CanAfford(bet))
+            {
+                ShowRefillPrompt();
+                return;
+            }
+
+            if (isFreeSpin)
+            {
+                _bonusManager.TryConsumeFreeSpin();
+            }
+            else
+            {
+                _wallet.TryDeduct(bet);
+            }
+
+            _activeSpinBet = bet;
+            _activeSpinWasFree = isFreeSpin;
+            _activeSpinMultiplier = _bonusManager.GetEffectiveMultiplier(isFreeSpin);
+
+            // Draw fair, independent outcomes up-front via cryptographic RNG.
+            _plannedOutcomes = _symbolSelector.SelectForReels(reels.Length);
+            _pendingReelsRemaining = reels.Length;
+
+            SetState(SlotGameState.Spinning);
+            winBanner?.ShowSpinning(isFreeSpin, _activeSpinMultiplier);
+            leverAnimator?.PlayPullAnimation();
+            audioController?.PlaySpinStart();
+
+            for (int i = 0; i < reels.Length; i++)
+            {
+                float duration = config.FirstReelSpinDuration + (i * config.ReelStopStagger);
+                reels[i].StartSpin(
+                    _plannedOutcomes[i],
+                    duration,
+                    config.MaxScrollSpeedSymbolsPerSec,
+                    config.SettleDuration,
+                    config.SettleOvershootPixels,
+                    () => audioController?.PlayReelTick());
+            }
+        }
+
+        public void OpenPaytablePopup()
+        {
+            if (State != SlotGameState.Idle || popupView == null)
+            {
+                return;
+            }
+
+            audioController?.PlayButtonClick();
+            SetState(SlotGameState.PopupOpen);
+            popupView.ShowInfo(
+                "PAYTABLE & BONUS RULES",
+                BuildPaytableDescription(),
+                () =>
+                {
+                    audioController?.PlayButtonClick();
+                    SetState(SlotGameState.Idle);
+                });
+        }
+
+        public void RequestResetSession()
+        {
+            if (State != SlotGameState.Idle || popupView == null)
+            {
+                return;
+            }
+
+            audioController?.PlayButtonClick();
+            SetState(SlotGameState.PopupOpen);
+            popupView.ShowConfirm(
+                "RESET SESSION?",
+                $"Reset credits to {config.StartingCredits:N0}G and clear bonus streak?",
+                onYes: () =>
+                {
+                    audioController?.PlayButtonClick();
+                    _wallet.Reset(config.StartingCredits);
+                    _bonusManager.Reset();
+                    winBanner?.ShowIdle();
+                    SetState(SlotGameState.Idle);
+                },
+                onNo: () =>
+                {
+                    audioController?.PlayButtonClick();
+                    SetState(SlotGameState.Idle);
+                });
+        }
+
+        public void ToggleMute()
+        {
+            audioController?.ToggleMute();
+            RefreshHud();
+        }
+
+        public void ConfigureReferences(
+            SlotMachineConfig machineConfig,
+            ReelStripView[] reelViews,
+            LeverAnimator lever,
+            SlotHudView hud,
+            PopupModalView popup,
+            WinBannerAnimator banner,
+            SlotAudioController audio)
+        {
+            config = machineConfig;
+            reels = reelViews;
+            leverAnimator = lever;
+            hudView = hud;
+            popupView = popup;
+            winBanner = banner;
+            audioController = audio;
+        }
+
+        private void HandleReelStopped(ReelStripView reel, SlotSymbolData symbol)
+        {
+            audioController?.PlayReelStop();
+            _pendingReelsRemaining--;
+
+            if (_pendingReelsRemaining <= 0)
+            {
+                EvaluateCompletedSpin();
+            }
+        }
+
+        private void EvaluateCompletedSpin()
+        {
+            SetState(SlotGameState.Evaluating);
+
+            SpinResult result = _paytableEvaluator.Evaluate(
+                _plannedOutcomes,
+                _activeSpinBet,
+                _activeSpinMultiplier,
+                _activeSpinWasFree);
+
+            if (result.IsWin)
+            {
+                _wallet.AddCredits(result.TotalPayout);
+
+                for (int i = 0; i < reels.Length; i++)
+                {
+                    reels[i].PlayWinPulse();
+                }
+
+                if (result.IsJackpot)
+                {
+                    audioController?.PlayJackpotFanfare();
+                }
+                else if (result.FreeSpinsAwarded > 0)
+                {
+                    audioController?.PlayBonusTrigger();
+                }
+                else
+                {
+                    audioController?.PlayWinChime();
+                }
+            }
+
+            _bonusManager.RecordSpinOutcome(result.IsWin, result.FreeSpinsAwarded);
+            winBanner?.ShowResult(result, _bonusManager.CurrentStreakMultiplier);
+            hudView?.SetLastWin(result.IsWin ? result.TotalPayout : 0);
+
+            SetState(SlotGameState.Idle);
+            RefreshHud();
+
+            // Prompt refill automatically if the player can no longer cover the minimum bet and has no free spins.
+            int minBet = config.BetOptions[0];
+            if (!_bonusManager.HasFreeSpins && !_wallet.CanAfford(minBet))
+            {
+                ShowRefillPrompt();
+            }
+        }
+
+        private void ShowRefillPrompt()
+        {
+            if (popupView == null)
+            {
+                _wallet.Reset(config.StartingCredits);
+                return;
+            }
+
+            SetState(SlotGameState.PopupOpen);
+            popupView.ShowConfirm(
+                "OUT OF CREDITS!",
+                $"Your balance is too low to spin.\nRefill {config.StartingCredits:N0}G to continue?",
+                onYes: () =>
+                {
+                    audioController?.PlayButtonClick();
+                    _wallet.Reset(config.StartingCredits);
+                    _bonusManager.Reset();
+                    winBanner?.ShowIdle();
+                    SetState(SlotGameState.Idle);
+                    RefreshHud();
+                },
+                onNo: () =>
+                {
+                    audioController?.PlayButtonClick();
+                    SetState(SlotGameState.Idle);
+                    RefreshHud();
+                });
+        }
+
+        private void HandleBalanceChanged(int newBalance)
+        {
+            RefreshHud();
+        }
+
+        private void SetState(SlotGameState newState)
+        {
+            State = newState;
+            bool canInteract = newState == SlotGameState.Idle;
+            hudView?.SetInteractable(canInteract);
+            leverAnimator?.SetInteractable(canInteract);
+        }
+
+        private void RefreshHud()
+        {
+            if (hudView == null || _wallet == null || _bonusManager == null)
+            {
+                return;
+            }
+
+            hudView.UpdateState(
+                credits: _wallet.Balance,
+                currentBet: CurrentBet,
+                freeSpins: _bonusManager.FreeSpinsRemaining,
+                streakMultiplier: _bonusManager.CurrentStreakMultiplier,
+                isMuted: audioController != null && audioController.IsMuted);
+        }
+
+        private string BuildPaytableDescription()
+        {
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            sb.AppendLine("Match 3 identical symbols across all reels to win!\n");
+
+            for (int i = 0; i < config.Symbols.Count; i++)
+            {
+                SlotSymbolData s = config.Symbols[i];
+                string bonusNote = s.FreeSpinsOnWin > 0 ? $" + {s.FreeSpinsOnWin} FREE SPINS" : string.Empty;
+                string jackpotNote = s.IsJackpotSymbol ? " [JACKPOT]" : string.Empty;
+                sb.AppendLine($"• 3x {s.DisplayName}: {s.ThreeOfAKindMultiplier}x Bet{bonusNote}{jackpotNote}");
+            }
+
+            sb.AppendLine($"\nBONUS: Free Spins apply a {config.FreeSpinMultiplier:0.#}x multiplier!");
+            sb.AppendLine("STREAK: Consecutive wins scale multiplier up to 3x!");
+            return sb.ToString();
+        }
+    }
+}

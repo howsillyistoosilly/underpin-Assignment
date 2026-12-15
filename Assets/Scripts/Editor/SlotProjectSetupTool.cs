@@ -1,0 +1,582 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEditor.U2D.Sprites;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using UnderpinSlot.Audio;
+using UnderpinSlot.Core;
+using UnderpinSlot.Data;
+using UnderpinSlot.Reels;
+using UnderpinSlot.UI;
+
+namespace UnderpinSlot.Editor
+{
+    /// <summary>
+    /// Editor utility that imports & slices provided slot machine sprites, creates ScriptableObject
+    /// configs & prefabs, and builds the complete playable MainSlotGame scene.
+    /// Can be invoked from the Unity menu or CLI (-executeMethod).
+    /// </summary>
+    public static class SlotProjectSetupTool
+    {
+        private const string ScenePath = "Assets/Scenes/MainSlotGame.unity";
+        private const string ConfigPath = "Assets/ScriptableObjects/SlotMachineConfig.asset";
+
+        [MenuItem("Underpin Slot/Setup Complete Project")]
+        public static void SetupCompleteProject()
+        {
+            EnsureDirectories();
+            ConfigureAllTextures();
+            AssetDatabase.Refresh();
+
+            SlotMachineConfig config = CreateOrUpdateConfig();
+            CreatePrefabs(config);
+            BuildMainScene(config);
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[SlotProjectSetupTool] Complete slot machine project setup finished.");
+        }
+
+        private static void EnsureDirectories()
+        {
+            string[] dirs =
+            {
+                "Assets/Scenes",
+                "Assets/ScriptableObjects",
+                "Assets/Prefabs",
+                "Assets/Animations"
+            };
+            foreach (string dir in dirs)
+            {
+                if (!AssetDatabase.IsValidFolder(dir))
+                {
+                    string parent = Path.GetDirectoryName(dir).Replace("\\", "/");
+                    string folderName = Path.GetFileName(dir);
+                    AssetDatabase.CreateFolder(parent, folderName);
+                }
+            }
+        }
+
+        private static void ConfigureAllTextures()
+        {
+            ConfigureSingleSprite("Assets/UI/Backgrounds/bg_gradient.png", FilterMode.Bilinear);
+            ConfigureSingleSprite("Assets/UI/Machine/slot-machine1.png", FilterMode.Point);
+            ConfigureSingleSprite("Assets/UI/Machine/slot-machine2.png", FilterMode.Point);
+            ConfigureSingleSprite("Assets/UI/Machine/slot-machine3.png", FilterMode.Point);
+            ConfigureSingleSprite("Assets/UI/Machine/slot-machine4.png", FilterMode.Point);
+            ConfigureSingleSprite("Assets/UI/Machine/slot-machine5.png", FilterMode.Point);
+            ConfigureSingleSprite("Assets/UI/Machine/slot_machine_Middle_box.png", FilterMode.Bilinear);
+            ConfigureSingleSprite("Assets/UI/Dialogs/popup.png", FilterMode.Bilinear);
+
+            ConfigureSingleSprite("Assets/UI/Symbols/slot-symbol1.png", FilterMode.Point);
+            ConfigureSingleSprite("Assets/UI/Symbols/slot-symbol2.png", FilterMode.Point);
+            ConfigureSingleSprite("Assets/UI/Symbols/slot-symbol3.png", FilterMode.Point);
+            ConfigureSingleSprite("Assets/UI/Symbols/slot-symbol4.png", FilterMode.Point);
+
+            SliceVerticalButtonSheet("Assets/UI/Buttons/slot_machine_buttons-02.png", "CloseBtn");
+            SliceVerticalButtonSheet("Assets/UI/Buttons/slot_machine_buttons-03.png", "RightBtn");
+            SliceVerticalButtonSheet("Assets/UI/Buttons/slot_machine_buttons-04.png", "LeftBtn");
+            SliceYesNoSheet("Assets/UI/Buttons/Yes_No_Btn.png");
+        }
+
+        private static void ConfigureSingleSprite(string assetPath, FilterMode filterMode)
+        {
+            TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null)
+            {
+                Debug.LogWarning($"[SlotProjectSetupTool] Missing texture at {assetPath}");
+                return;
+            }
+
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.filterMode = filterMode;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+        }
+
+        private static void SliceVerticalButtonSheet(string assetPath, string prefix)
+        {
+            TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null) return;
+
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Multiple;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.SaveAndReimport();
+
+            SpriteDataProviderFactories factory = new SpriteDataProviderFactories();
+            factory.Init();
+            ISpriteEditorDataProvider dataProvider = factory.GetSpriteEditorDataProviderFromObject(importer);
+            dataProvider.InitSpriteEditorDataProvider();
+
+            string[] states = { "Normal", "Hover", "Pressed", "Disabled" };
+            List<SpriteRect> rects = new List<SpriteRect>(4);
+            for (int i = 0; i < 4; i++)
+            {
+                // Top-down row i corresponds to Unity bottom-up y = 768 - i*256.
+                rects.Add(new SpriteRect
+                {
+                    name = $"{prefix}_{states[i]}",
+                    rect = new Rect(0, 768 - (i * 256), 256, 256),
+                    pivot = new Vector2(0.5f, 0.5f),
+                    alignment = SpriteAlignment.Center,
+                    spriteID = GUID.Generate()
+                });
+            }
+
+            dataProvider.SetSpriteRects(rects.ToArray());
+            dataProvider.Apply();
+            importer.SaveAndReimport();
+        }
+
+        private static void SliceYesNoSheet(string assetPath)
+        {
+            TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null) return;
+
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Multiple;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.SaveAndReimport();
+
+            SpriteDataProviderFactories factory = new SpriteDataProviderFactories();
+            factory.Init();
+            ISpriteEditorDataProvider dataProvider = factory.GetSpriteEditorDataProviderFromObject(importer);
+            dataProvider.InitSpriteEditorDataProvider();
+
+            // Exact measured bounds inside 990x690 sheet (bottom-up Y).
+            float[] rowY = { 465f, 274f, 83f };
+            string[] states = { "Normal", "Hover", "Pressed" };
+            List<SpriteRect> rects = new List<SpriteRect>(6);
+
+            for (int r = 0; r < 3; r++)
+            {
+                rects.Add(new SpriteRect
+                {
+                    name = $"YES_{states[r]}",
+                    rect = new Rect(68f, rowY[r], 374f, 144f),
+                    pivot = new Vector2(0.5f, 0.5f),
+                    alignment = SpriteAlignment.Center,
+                    spriteID = GUID.Generate()
+                });
+                rects.Add(new SpriteRect
+                {
+                    name = $"NO_{states[r]}",
+                    rect = new Rect(546f, rowY[r], 374f, 144f),
+                    pivot = new Vector2(0.5f, 0.5f),
+                    alignment = SpriteAlignment.Center,
+                    spriteID = GUID.Generate()
+                });
+            }
+
+            dataProvider.SetSpriteRects(rects.ToArray());
+            dataProvider.Apply();
+            importer.SaveAndReimport();
+        }
+
+        private static SlotMachineConfig CreateOrUpdateConfig()
+        {
+            SlotSymbolData cherry = CreateSymbolAsset(
+                "Assets/ScriptableObjects/Symbol_Cherry.asset",
+                "cherry", "Cherry",
+                AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Symbols/slot-symbol2.png"),
+                new Color(1f, 0.35f, 0.35f),
+                weight: 42, multiplier: 5, jackpot: false, freeSpins: 0);
+
+            SlotSymbolData bell = CreateSymbolAsset(
+                "Assets/ScriptableObjects/Symbol_Bell.asset",
+                "bell", "Golden Bell",
+                AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Symbols/slot-symbol3.png"),
+                new Color(1f, 0.82f, 0.25f),
+                weight: 28, multiplier: 10, jackpot: false, freeSpins: 2);
+
+            SlotSymbolData bar = CreateSymbolAsset(
+                "Assets/ScriptableObjects/Symbol_BAR.asset",
+                "bar", "Triple BAR",
+                AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Symbols/slot-symbol4.png"),
+                new Color(0.75f, 0.88f, 1f),
+                weight: 18, multiplier: 20, jackpot: false, freeSpins: 0);
+
+            SlotSymbolData seven = CreateSymbolAsset(
+                "Assets/ScriptableObjects/Symbol_Seven.asset",
+                "seven", "Lucky 7",
+                AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Symbols/slot-symbol1.png"),
+                new Color(1f, 0.55f, 0.15f),
+                weight: 12, multiplier: 50, jackpot: true, freeSpins: 3);
+
+            SlotMachineConfig config = AssetDatabase.LoadAssetAtPath<SlotMachineConfig>(ConfigPath);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<SlotMachineConfig>();
+                AssetDatabase.CreateAsset(config, ConfigPath);
+            }
+
+            config.SetSymbols(new List<SlotSymbolData> { cherry, bell, bar, seven });
+            EditorUtility.SetDirty(config);
+            return config;
+        }
+
+        private static SlotSymbolData CreateSymbolAsset(
+            string path, string id, string displayName, Sprite sprite, Color color,
+            int weight, int multiplier, bool jackpot, int freeSpins)
+        {
+            SlotSymbolData asset = AssetDatabase.LoadAssetAtPath<SlotSymbolData>(path);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<SlotSymbolData>();
+                AssetDatabase.CreateAsset(asset, path);
+            }
+
+            asset.Configure(id, displayName, sprite, color, weight, multiplier, jackpot, freeSpins);
+            EditorUtility.SetDirty(asset);
+            return asset;
+        }
+
+        private static void CreatePrefabs(SlotMachineConfig config)
+        {
+            // Create a reusable ReelViewport prefab in Assets/Prefabs/.
+            GameObject reelGo = new GameObject("ReelViewport", typeof(RectTransform), typeof(RectMask2D), typeof(ReelStripView));
+            RectTransform rt = reelGo.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(108f, 210f);
+
+            ReelStripView view = reelGo.GetComponent<ReelStripView>();
+            view.Initialize(config.Symbols, 0);
+
+            PrefabUtility.SaveAsPrefabAsset(reelGo, "Assets/Prefabs/ReelViewport.prefab");
+            Object.DestroyImmediate(reelGo);
+        }
+
+        private static void BuildMainScene(SlotMachineConfig config)
+        {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+            // Configure Main Camera for clean 2D background.
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                cam.orthographic = true;
+                cam.backgroundColor = new Color(0.08f, 0.05f, 0.18f, 1f);
+            }
+
+            // EventSystem using Unity 6 InputSystemUIInputModule.
+            GameObject esGo = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+
+            // Root Canvas (1920x1080 responsive).
+            GameObject canvasGo = new GameObject("SlotCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            Canvas canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            // 1. Background
+            Sprite bgSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Backgrounds/bg_gradient.png");
+            Image bgImg = CreateImage("Background", canvasGo.transform, bgSprite, Vector2.zero, new Vector2(1920f, 1080f));
+            StretchFull(bgImg.rectTransform);
+            bgImg.raycastTarget = false;
+
+            // 2. Slot Machine Cabinet Root (816x624 native registration scaled 1.28x on left-center)
+            GameObject cabinetRoot = CreatePanel("SlotCabinetRoot", canvasGo.transform, new Vector2(-240f, 115f), new Vector2(816f, 624f));
+            cabinetRoot.transform.localScale = new Vector3(1.28f, 1.28f, 1f);
+
+            // White/ice-blue reel backdrop behind the 3 transparent windows.
+            Image reelBackdrop = CreateImage("ReelBackdrop", cabinetRoot.transform, null, new Vector2(4.5f, -38.5f), new Vector2(382f, 214f));
+            reelBackdrop.color = new Color(0.87f, 0.96f, 0.99f, 1f);
+            reelBackdrop.raycastTarget = false;
+
+            // 3 Masked Reel Viewports at exact pixel coordinates of slot-machine4.png windows.
+            float[] reelX = { -125.5f, 4.5f, 134.5f };
+            GameObject reelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/ReelViewport.prefab");
+            ReelStripView[] reelViews = new ReelStripView[3];
+            for (int i = 0; i < 3; i++)
+            {
+                GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(reelPrefab, cabinetRoot.transform);
+                instance.name = $"Reel_{i}";
+                RectTransform rrt = instance.GetComponent<RectTransform>();
+                rrt.anchoredPosition = new Vector2(reelX[i], -38.5f);
+                rrt.sizeDelta = new Vector2(108f, 210f);
+                reelViews[i] = instance.GetComponent<ReelStripView>();
+            }
+
+            // Center payline highlight bar across the 3 windows.
+            Image payline = CreateImage("PaylineBar", cabinetRoot.transform, null, new Vector2(4.5f, -38.5f), new Vector2(382f, 4f));
+            payline.color = new Color(1f, 0.78f, 0.18f, 0.55f);
+            payline.raycastTarget = false;
+
+            // Glass overlay (slot-machine5.png) over reels.
+            Sprite glassSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/slot-machine5.png");
+            Image glassImg = CreateImage("ReelGlassOverlay", cabinetRoot.transform, glassSprite, Vector2.zero, new Vector2(816f, 624f));
+            glassImg.raycastTarget = false;
+
+            // Cabinet frame (slot-machine4.png) over glass/reels.
+            Sprite cabinetSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/slot-machine4.png");
+            Image cabinetImg = CreateImage("CabinetFrame", cabinetRoot.transform, cabinetSprite, Vector2.zero, new Vector2(816f, 624f));
+            cabinetImg.raycastTarget = false;
+
+            // Lever visual (slot-machine2.png / 3.png) + clickable hit zone over handle.
+            Sprite leverUp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/slot-machine2.png");
+            Sprite leverDown = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/slot-machine3.png");
+            Image leverImg = CreateImage("LeverVisual", cabinetRoot.transform, leverUp, Vector2.zero, new Vector2(816f, 624f));
+            leverImg.raycastTarget = false;
+
+            GameObject leverHitGo = CreatePanel("LeverHitZone", cabinetRoot.transform, new Vector2(311f, -110f), new Vector2(110f, 300f));
+            Image leverHitImg = leverHitGo.AddComponent<Image>();
+            leverHitImg.color = new Color(1f, 1f, 1f, 0.001f);
+            Button leverBtn = leverHitGo.AddComponent<Button>();
+            leverBtn.transition = Selectable.Transition.None;
+            LeverAnimator leverAnimator = leverHitGo.AddComponent<LeverAnimator>();
+            leverAnimator.Configure(leverImg, leverUp, leverDown, leverBtn);
+
+            // 3. Bottom Control Deck (Credits, Bet < X >, SPIN, Last Win)
+            Sprite boxSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/slot_machine_Middle_box.png");
+            GameObject deck = CreatePanel("ControlDeck", canvasGo.transform, new Vector2(0f, -405f), new Vector2(1740f, 185f));
+            Image deckBg = deck.AddComponent<Image>();
+            deckBg.color = new Color(0.06f, 0.04f, 0.16f, 0.85f);
+
+            // Credits box
+            Image creditsBox = CreateImage("CreditsBox", deck.transform, boxSprite, new Vector2(-600f, 0f), new Vector2(340f, 140f));
+            CreateText("CreditsCaption", creditsBox.transform, font, "CREDITS", 20, new Vector2(0f, 34f), new Vector2(280f, 36f), new Color(1f, 0.85f, 0.35f));
+            Text creditsText = CreateText("CreditsValue", creditsBox.transform, font, "1,000G", 40, new Vector2(0f, -14f), new Vector2(290f, 56f), Color.white, FontStyle.Bold);
+
+            // Bet selector (< BET 10G >)
+            Image betBox = CreateImage("BetBox", deck.transform, boxSprite, new Vector2(-190f, 0f), new Vector2(380f, 140f));
+            Text betText = CreateText("BetValue", betBox.transform, font, "BET 10G", 34, Vector2.zero, new Vector2(210f, 56f), Color.white, FontStyle.Bold);
+            Button betPrevBtn = CreateSpriteButton("BetPrevButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-04.png", "LeftBtn", new Vector2(-128f, 0f), new Vector2(76f, 76f));
+            Button betNextBtn = CreateSpriteButton("BetNextButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-03.png", "RightBtn", new Vector2(128f, 0f), new Vector2(76f, 76f));
+
+            // Prominent SPIN button
+            Button spinBtn = CreateStyledButton("SpinButton", deck.transform, boxSprite, new Vector2(210f, 0f), new Vector2(320f, 136f), new Color(1f, 0.78f, 0.18f), "SPIN", 42, font, out Text spinLabel);
+
+            // Last Win box
+            Image winBox = CreateImage("LastWinBox", deck.transform, boxSprite, new Vector2(600f, 0f), new Vector2(340f, 140f));
+            CreateText("LastWinCaption", winBox.transform, font, "LAST WIN", 20, new Vector2(0f, 34f), new Vector2(280f, 36f), new Color(1f, 0.85f, 0.35f));
+            Text lastWinText = CreateText("LastWinValue", winBox.transform, font, "0G", 40, new Vector2(0f, -14f), new Vector2(290f, 56f), new Color(0.55f, 1f, 0.65f), FontStyle.Bold);
+
+            // 4. Right Side Status & Paytable Panel
+            Sprite popupSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Dialogs/popup.png");
+            Image sidePanel = CreateImage("SideInfoPanel", canvasGo.transform, popupSprite, new Vector2(545f, 120f), new Vector2(620f, 710f));
+
+            CreateText("SideTitle", sidePanel.transform, font, "JACKPOT SLOTS", 36, new Vector2(0f, 275f), new Vector2(520f, 54f), new Color(1f, 0.84f, 0.28f), FontStyle.Bold);
+
+            // Status Banner inside middle box
+            Image bannerBox = CreateImage("BannerBox", sidePanel.transform, boxSprite, new Vector2(0f, 175f), new Vector2(530f, 118f));
+            Text bannerMsg = CreateText("BannerMessage", bannerBox.transform, font, "PULL LEVER OR PRESS SPIN!", 26, Vector2.zero, new Vector2(475f, 82f), Color.white, FontStyle.Bold);
+            WinBannerAnimator winBanner = bannerBox.gameObject.AddComponent<WinBannerAnimator>();
+            winBanner.Configure(bannerMsg, bannerBox);
+
+            // Bonus badge
+            Text bonusBadgeText = CreateText("BonusBadge", sidePanel.transform, font, "MATCH 3 SYMBOLS TO WIN", 22, new Vector2(0f, 92f), new Vector2(520f, 40f), new Color(0.82f, 0.86f, 1f), FontStyle.Bold);
+
+            // Compact Visual Paytable Rows on Side Panel
+            BuildMiniPaytable(sidePanel.transform, config, font);
+
+            // Bottom utility buttons on Side Panel: PAYTABLE, SFX, RESET (X)
+            Button paytableBtn = CreateStyledButton("PaytableButton", sidePanel.transform, boxSprite, new Vector2(-150f, -255f), new Vector2(180f, 76f), new Color(0.35f, 0.55f, 1f), "RULES", 24, font, out _);
+            Button muteBtn = CreateStyledButton("MuteButton", sidePanel.transform, boxSprite, new Vector2(65f, -255f), new Vector2(180f, 76f), new Color(0.45f, 0.45f, 0.7f), "SFX: ON", 24, font, out Text muteLabel);
+            Button resetBtn = CreateSpriteButton("ResetButton", sidePanel.transform, "Assets/UI/Buttons/slot_machine_buttons-02.png", "CloseBtn", new Vector2(220f, -255f), new Vector2(78f, 78f));
+
+            // 5. Modal Popup Dialog (Popup.png + Yes_No_Btn.png)
+            GameObject modalBackdrop = CreatePanel("PopupModalBackdrop", canvasGo.transform, Vector2.zero, new Vector2(1920f, 1080f));
+            StretchFull(modalBackdrop.GetComponent<RectTransform>());
+            Image modalDim = modalBackdrop.AddComponent<Image>();
+            modalDim.color = new Color(0f, 0f, 0f, 0.65f);
+
+            Image modalBox = CreateImage("PopupFrame", modalBackdrop.transform, popupSprite, Vector2.zero, new Vector2(920f, 520f));
+            Text modalTitle = CreateText("ModalTitle", modalBox.transform, font, "TITLE", 40, new Vector2(0f, 165f), new Vector2(780f, 60f), new Color(1f, 0.85f, 0.3f), FontStyle.Bold);
+            Text modalBody = CreateText("ModalBody", modalBox.transform, font, "Body text", 26, new Vector2(0f, 15f), new Vector2(780f, 230f), Color.white);
+            modalBody.alignment = TextAnchor.MiddleCenter;
+
+            Button yesBtn = CreateYesNoButton("YesButton", modalBox.transform, "YES", new Vector2(-180f, -155f), new Vector2(260f, 100f));
+            Button noBtn = CreateYesNoButton("NoButton", modalBox.transform, "NO", new Vector2(180f, -155f), new Vector2(260f, 100f));
+            Button modalCloseBtn = CreateSpriteButton("ModalCloseButton", modalBox.transform, "Assets/UI/Buttons/slot_machine_buttons-02.png", "CloseBtn", new Vector2(395f, 195f), new Vector2(74f, 74f));
+
+            PopupModalView popupView = canvasGo.AddComponent<PopupModalView>();
+            popupView.Configure(modalBackdrop, modalTitle, modalBody, yesBtn, noBtn, modalCloseBtn);
+
+            // 6. HUD Controller + Audio Controller + Game Controller
+            SlotHudView hudView = canvasGo.AddComponent<SlotHudView>();
+            hudView.Configure(creditsText, betText, lastWinText, bonusBadgeText, spinLabel, muteLabel, spinBtn, betPrevBtn, betNextBtn, paytableBtn, resetBtn, muteBtn);
+
+            GameObject audioGo = new GameObject("SlotAudioController", typeof(AudioSource), typeof(SlotAudioController));
+            AudioSource audioSource = audioGo.GetComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            SlotAudioController audioCtrl = audioGo.GetComponent<SlotAudioController>();
+            audioCtrl.ConfigureClips(
+                audioSource,
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/spin_start.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/reel_tick.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/reel_stop.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/win_chime.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/jackpot_fanfare.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/bonus_trigger.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/button_click.wav"));
+
+            GameObject controllerGo = new GameObject("SlotGameController", typeof(SlotGameController));
+            SlotGameController gameController = controllerGo.GetComponent<SlotGameController>();
+            gameController.ConfigureReferences(config, reelViews, leverAnimator, hudView, popupView, winBanner, audioCtrl);
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+
+            // Set MainSlotGame as the active startup scene in EditorBuildSettings.
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(ScenePath, true)
+            };
+        }
+
+        private static void BuildMiniPaytable(Transform parent, SlotMachineConfig config, Font font)
+        {
+            // Display highest payout first (7 -> BAR -> Bell -> Cherry).
+            float startY = 30f;
+            float rowStep = 58f;
+            int row = 0;
+
+            for (int i = config.Symbols.Count - 1; i >= 0; i--)
+            {
+                SlotSymbolData sym = config.Symbols[i];
+                float y = startY - (row * rowStep);
+                row++;
+
+                Image icon = CreateImage($"PayIcon_{sym.SymbolId}", parent, sym.Sprite, new Vector2(-190f, y), new Vector2(46f, 46f));
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+
+                string label = sym.FreeSpinsOnWin > 0
+                    ? $"3x {sym.DisplayName,-11}  {sym.ThreeOfAKindMultiplier}x  (+{sym.FreeSpinsOnWin} Free)"
+                    : $"3x {sym.DisplayName,-11}  {sym.ThreeOfAKindMultiplier}x Bet";
+
+                Text rowText = CreateText($"PayText_{sym.SymbolId}", parent, font, label, 22, new Vector2(55f, y), new Vector2(400f, 44f), sym.AccentColor, FontStyle.Bold);
+                rowText.alignment = TextAnchor.MiddleLeft;
+            }
+        }
+
+        private static GameObject CreatePanel(string name, Transform parent, Vector2 pos, Vector2 size)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            return go;
+        }
+
+        private static Image CreateImage(string name, Transform parent, Sprite sprite, Vector2 pos, Vector2 size)
+        {
+            GameObject go = CreatePanel(name, parent, pos, size);
+            Image img = go.AddComponent<Image>();
+            img.sprite = sprite;
+            return img;
+        }
+
+        private static Text CreateText(
+            string name, Transform parent, Font font, string content, int fontSize,
+            Vector2 pos, Vector2 size, Color color, FontStyle style = FontStyle.Normal)
+        {
+            GameObject go = CreatePanel(name, parent, pos, size);
+            Text txt = go.AddComponent<Text>();
+            txt.font = font;
+            txt.text = content;
+            txt.fontSize = fontSize;
+            txt.fontStyle = style;
+            txt.color = color;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
+            txt.raycastTarget = false;
+
+            Shadow shadow = go.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.75f);
+            shadow.effectDistance = new Vector2(2f, -2f);
+            return txt;
+        }
+
+        private static Button CreateSpriteButton(string name, Transform parent, string sheetPath, string prefix, Vector2 pos, Vector2 size)
+        {
+            Object[] assets = AssetDatabase.LoadAllAssetsAtPath(sheetPath);
+            Sprite normal = FindSubSprite(assets, $"{prefix}_Normal");
+            Sprite hover = FindSubSprite(assets, $"{prefix}_Hover");
+            Sprite pressed = FindSubSprite(assets, $"{prefix}_Pressed");
+            Sprite disabled = FindSubSprite(assets, $"{prefix}_Disabled");
+
+            Image img = CreateImage(name, parent, normal, pos, size);
+            img.preserveAspect = true;
+            Button btn = img.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.SpriteSwap;
+            btn.spriteState = new SpriteState
+            {
+                highlightedSprite = hover,
+                pressedSprite = pressed,
+                disabledSprite = disabled
+            };
+            return btn;
+        }
+
+        private static Button CreateYesNoButton(string name, Transform parent, string key, Vector2 pos, Vector2 size)
+        {
+            Object[] assets = AssetDatabase.LoadAllAssetsAtPath("Assets/UI/Buttons/Yes_No_Btn.png");
+            Sprite normal = FindSubSprite(assets, $"{key}_Normal");
+            Sprite hover = FindSubSprite(assets, $"{key}_Hover");
+            Sprite pressed = FindSubSprite(assets, $"{key}_Pressed");
+
+            Image img = CreateImage(name, parent, normal, pos, size);
+            img.preserveAspect = true;
+            Button btn = img.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.SpriteSwap;
+            btn.spriteState = new SpriteState
+            {
+                highlightedSprite = hover,
+                pressedSprite = pressed
+            };
+            return btn;
+        }
+
+        private static Button CreateStyledButton(
+            string name, Transform parent, Sprite bgSprite, Vector2 pos, Vector2 size,
+            Color tint, string label, int fontSize, Font font, out Text labelText)
+        {
+            Image img = CreateImage(name, parent, bgSprite, pos, size);
+            img.color = tint;
+            Button btn = img.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            labelText = CreateText("Label", img.transform, font, label, fontSize, Vector2.zero, size - new Vector2(20f, 16f), Color.white, FontStyle.Bold);
+            return btn;
+        }
+
+        private static Sprite FindSubSprite(Object[] assets, string spriteName)
+        {
+            foreach (Object obj in assets)
+            {
+                if (obj is Sprite sp && sp.name == spriteName)
+                {
+                    return sp;
+                }
+            }
+
+            return null;
+        }
+
+        private static void StretchFull(RectTransform rt)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+    }
+}
