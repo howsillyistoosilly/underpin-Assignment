@@ -34,6 +34,7 @@ namespace UnderpinSlot.Editor
             PlayerSettings.productName = "Jackpot Slots";
 
             EnsureDirectories();
+            GeneratePurplePaylineSprite();
             ConfigureAllTextures();
             AssetDatabase.Refresh();
 
@@ -44,6 +45,84 @@ namespace UnderpinSlot.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[SlotProjectSetupTool] Complete slot machine project setup finished.");
+        }
+
+        private static void GeneratePurplePaylineSprite()
+        {
+            const int w = 760;
+            const int h = 204;
+            const int outerRim = 3;
+            const int border = 8;
+            const int radius = 18;
+
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            Color darkRim = new Color(0.08f, 0.03f, 0.22f, 0.95f);
+            Color gradLeft = new Color(0.45f, 0.18f, 0.95f, 0.98f);
+            Color gradMid = new Color(0.82f, 0.28f, 0.98f, 0.98f);
+            Color gradRight = new Color(0.55f, 0.22f, 0.96f, 0.98f);
+
+            for (int y = 0; y < h; y++)
+            {
+                float ny = (float)y / (h - 1);
+                float edgeGlowY = Mathf.Pow(Mathf.Abs(ny - 0.5f) * 2f, 1.8f);
+
+                for (int x = 0; x < w; x++)
+                {
+                    float nx = (float)x / (w - 1);
+
+                    // Signed distance inside rounded rectangle [0..w-1, 0..h-1]
+                    float dx = Mathf.Max(0f, Mathf.Max(radius - x, x - (w - 1 - radius)));
+                    float dy = Mathf.Max(0f, Mathf.Max(radius - y, y - (h - 1 - radius)));
+                    float cornerDist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float distFromEdge = Mathf.Min(
+                        Mathf.Min(x, w - 1 - x),
+                        Mathf.Min(y, h - 1 - y));
+                    if (dx > 0f && dy > 0f)
+                    {
+                        distFromEdge = radius - cornerDist;
+                    }
+
+                    if (distFromEdge < 0f)
+                    {
+                        tex.SetPixel(x, y, Color.clear);
+                        continue;
+                    }
+
+                    // Horizontal/vertical purple-to-magenta gradient along the border.
+                    Color borderGrad = nx < 0.5f
+                        ? Color.Lerp(gradLeft, gradMid, nx * 2f)
+                        : Color.Lerp(gradMid, gradRight, (nx - 0.5f) * 2f);
+                    // Subtle vertical shine across top half of the border.
+                    borderGrad = Color.Lerp(borderGrad, new Color(0.95f, 0.65f, 1f, 1f), 0.22f * ny);
+
+                    if (distFromEdge < outerRim)
+                    {
+                        tex.SetPixel(x, y, darkRim);
+                    }
+                    else if (distFromEdge < outerRim + border)
+                    {
+                        tex.SetPixel(x, y, borderGrad);
+                    }
+                    else if (distFromEdge < outerRim + border + 2f)
+                    {
+                        tex.SetPixel(x, y, new Color(0.16f, 0.06f, 0.35f, 0.75f));
+                    }
+                    else
+                    {
+                        // Soft translucent purple gradient inside so symbols stay sharp and legible.
+                        Color innerGrad = Color.Lerp(
+                            new Color(0.50f, 0.20f, 0.95f, 1f),
+                            new Color(0.84f, 0.30f, 0.98f, 1f),
+                            nx);
+                        innerGrad.a = Mathf.Lerp(0.08f, 0.24f, edgeGlowY);
+                        tex.SetPixel(x, y, innerGrad);
+                    }
+                }
+            }
+
+            tex.Apply();
+            File.WriteAllBytes("Assets/UI/Machine/payline_highlight_box.png", tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
         }
 
         private static void EnsureDirectories()
@@ -74,6 +153,7 @@ namespace UnderpinSlot.Editor
             ConfigureSingleSprite("Assets/UI/Machine/slot-machine3.png", FilterMode.Point);
             ConfigureSingleSprite("Assets/UI/Machine/slot-machine4.png", FilterMode.Point);
             ConfigureSingleSprite("Assets/UI/Machine/slot-machine5.png", FilterMode.Point);
+            ConfigureSingleSprite("Assets/UI/Machine/payline_highlight_box.png", FilterMode.Bilinear);
             ConfigureSingleSprite("Assets/UI/Machine/slot_machine_Middle_box.png", FilterMode.Bilinear);
             ConfigureSlicedSprite("Assets/UI/Dialogs/popup.png", FilterMode.Bilinear, new Vector4(130f, 125f, 130f, 125f));
 
@@ -355,46 +435,22 @@ namespace UnderpinSlot.Editor
                 reelViews[i] = instance.GetComponent<ReelStripView>();
             }
 
-            // Center payline highlight boxes framing the winning symbol slot on each reel.
-            List<Image> paylineEdges = new List<Image>(12);
-            Color paylineBorderColor = new Color(0f, 0.90f, 0.46f, 0.96f);
-            Color paylineFillColor = new Color(0f, 0.90f, 0.46f, 0.13f);
-            Color paylineOutlineColor = new Color(0.05f, 0.12f, 0.16f, 0.90f);
-            for (int i = 0; i < 3; i++)
-            {
-                GameObject boxGo = CreatePanel($"PaylineBox_{i}", cabinetRoot.transform, new Vector2(reelX[i], -38.5f), new Vector2(104f, 96f));
-                Image fill = boxGo.AddComponent<Image>();
-                fill.color = paylineFillColor;
-                fill.raycastTarget = false;
-
-                const float t = 4f;
-                Image top = CreateImage("Top", boxGo.transform, null, new Vector2(0f, 48f - t * 0.5f), new Vector2(104f, t));
-                Image bot = CreateImage("Bottom", boxGo.transform, null, new Vector2(0f, -48f + t * 0.5f), new Vector2(104f, t));
-                Image left = CreateImage("Left", boxGo.transform, null, new Vector2(-52f + t * 0.5f, 0f), new Vector2(t, 96f));
-                Image right = CreateImage("Right", boxGo.transform, null, new Vector2(52f - t * 0.5f, 0f), new Vector2(t, 96f));
-
-                Image[] edges = { top, bot, left, right };
-                foreach (Image edge in edges)
-                {
-                    edge.color = paylineBorderColor;
-                    edge.raycastTarget = false;
-                    Outline edgeOutline = edge.gameObject.AddComponent<Outline>();
-                    edgeOutline.effectColor = paylineOutlineColor;
-                    edgeOutline.effectDistance = new Vector2(1.2f, -1.2f);
-                    paylineEdges.Add(edge);
-                }
-            }
-
             // Cabinet frame (slot-machine4.png) over reels (its windows are transparent).
             Sprite cabinetSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/slot-machine4.png");
             Image cabinetImg = CreateImage("CabinetFrame", cabinetRoot.transform, cabinetSprite, Vector2.zero, new Vector2(816f, 624f));
             cabinetImg.raycastTarget = false;
 
+            // Single big purple-gradient highlight rectangle framing the active center payline across all 3 reels.
+            Sprite paylineBoxSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/payline_highlight_box.png");
+            Image paylineBox = CreateImage("PaylineHighlightBox", cabinetRoot.transform, paylineBoxSprite, new Vector2(4.5f, -38.5f), new Vector2(380f, 102f));
+            paylineBox.raycastTarget = false;
+            Image[] paylineEdges = { paylineBox };
+
             Sprite leftMarkerSprite = FindSubSprite(AssetDatabase.LoadAllAssetsAtPath("Assets/UI/Buttons/slot_machine_buttons-03.png"), "RightBtn_Normal");
             Sprite rightMarkerSprite = FindSubSprite(AssetDatabase.LoadAllAssetsAtPath("Assets/UI/Buttons/slot_machine_buttons-04.png"), "LeftBtn_Normal");
-            Image payMarkerL = CreateImage("PaylineMarkerLeft", cabinetRoot.transform, leftMarkerSprite, new Vector2(-194f, -38.5f), new Vector2(28f, 28f));
+            Image payMarkerL = CreateImage("PaylineMarkerLeft", cabinetRoot.transform, leftMarkerSprite, new Vector2(-198f, -38.5f), new Vector2(28f, 28f));
             payMarkerL.raycastTarget = false;
-            Image payMarkerR = CreateImage("PaylineMarkerRight", cabinetRoot.transform, rightMarkerSprite, new Vector2(203f, -38.5f), new Vector2(28f, 28f));
+            Image payMarkerR = CreateImage("PaylineMarkerRight", cabinetRoot.transform, rightMarkerSprite, new Vector2(207f, -38.5f), new Vector2(28f, 28f));
             payMarkerR.raycastTarget = false;
 
             // Lever visual (slot-machine2.png / 3.png) + clickable hit zone over handle.
@@ -449,7 +505,7 @@ namespace UnderpinSlot.Editor
             Image bannerBox = CreateImage("BannerBox", sidePanel.transform, boxSprite, new Vector2(0f, 178f), new Vector2(536f, 114f));
             Text bannerMsg = CreateText("BannerMessage", bannerBox.transform, font, "PULL LEVER OR PRESS SPIN!", 23, Vector2.zero, new Vector2(440f, 66f), Color.white, FontStyle.Bold);
             WinBannerAnimator winBanner = bannerBox.gameObject.AddComponent<WinBannerAnimator>();
-            winBanner.Configure(bannerMsg, bannerBox, paylineEdges.ToArray());
+            winBanner.Configure(bannerMsg, bannerBox, paylineEdges);
 
             // Bonus badge
             Text bonusBadgeText = CreateText("BonusBadge", sidePanel.transform, font, "MATCH 3 SYMBOLS TO WIN", 20, new Vector2(0f, 96f), new Vector2(520f, 34f), new Color(0.82f, 0.86f, 1f), FontStyle.Bold);
