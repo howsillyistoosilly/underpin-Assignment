@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Golden Bell
   sprite: {fileID: 21300000, guid: 24a49373558b44ec99a2fc3021799254, type: 3}
   accentColor: {r: 1, g: 0.82, b: 0.25, a: 1}
-  weight: 28
+  weight: 27
   threeOfAKindMultiplier: 10
   isJackpotSymbol: 0
   freeSpinsOnWin: 2

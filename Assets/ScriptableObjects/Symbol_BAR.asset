@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Triple BAR
   sprite: {fileID: 21300000, guid: c38df1ffee907415885879b6f2f0ebe2, type: 3}
   accentColor: {r: 0.75, g: 0.88, b: 1, a: 1}
-  weight: 18
+  weight: 17
   threeOfAKindMultiplier: 20
   isJackpotSymbol: 0
   freeSpinsOnWin: 0

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Lucky 7
   sprite: {fileID: 21300000, guid: 7c8db2cbb556c495e8e26149b2411b83, type: 3}
   accentColor: {r: 1, g: 0.55, b: 0.15, a: 1}
-  weight: 12
+  weight: 11
   threeOfAKindMultiplier: 50
   isJackpotSymbol: 1
   freeSpinsOnWin: 3

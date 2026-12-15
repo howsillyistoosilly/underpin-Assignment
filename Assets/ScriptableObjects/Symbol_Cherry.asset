@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Cherry
   sprite: {fileID: 21300000, guid: bbcd10dcfab2a41088bcd6f3af7126fd, type: 3}
   accentColor: {r: 1, g: 0.35, b: 0.35, a: 1}
-  weight: 42
+  weight: 45
   threeOfAKindMultiplier: 5
   isJackpotSymbol: 0
   freeSpinsOnWin: 0
