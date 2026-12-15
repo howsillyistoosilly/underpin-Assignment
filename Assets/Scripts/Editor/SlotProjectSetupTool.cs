@@ -451,9 +451,9 @@ namespace UnderpinSlot.Editor
             animatedBg.Configure(bgImg, bgShimmer, floatingLayerGo.GetComponent<RectTransform>());
             animatedBg.InitializeSymbols(config.Symbols);
 
-            // 2. Left Side: Slot Machine Cabinet Root (816x624 native registration with padding around all sides)
-            GameObject cabinetRoot = CreatePanel("SlotCabinetRoot", canvasGo.transform, new Vector2(-345f, -2f), new Vector2(816f, 624f));
-            cabinetRoot.transform.localScale = new Vector3(1.12f, 1.12f, 1f);
+            // 2. Left Column of Centered Hero Group: Slot Machine Cabinet (visual bounds ~ [-662 .. +66])
+            GameObject cabinetRoot = CreatePanel("SlotCabinetRoot", canvasGo.transform, new Vector2(-348f, 6f), new Vector2(816f, 624f));
+            cabinetRoot.transform.localScale = new Vector3(1.16f, 1.16f, 1f);
 
             // Solid backdrop + shaded reel drum background (slot-machine5.png is opaque cyan drum shading).
             Image reelBackdrop = CreateImage("ReelBackdrop", cabinetRoot.transform, null, new Vector2(4.5f, -38.5f), new Vector2(382f, 214f));
@@ -515,46 +515,56 @@ namespace UnderpinSlot.Editor
             Sprite boxSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Machine/slot_machine_Middle_box.png");
             Sprite popupSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Dialogs/popup.png");
 
-            // 3. Top Bar (edge-anchored to top so it never clips across 16:9 / 16:10 / WebGL)
-            GameObject topBar = CreateEdgeBar("TopHudBar", canvasGo.transform, isTop: true, height: 92f);
-            Image topBarBg = topBar.AddComponent<Image>();
-            topBarBg.color = new Color(0.06f, 0.04f, 0.16f, 0.90f);
+            // 3. Top Floating HUD Pills (no solid bar; consistent 28px safe-area padding)
+            // Top-Left: Credits + Credit Delta Popup + Last Win
+            GameObject topLeftHud = CreateAnchoredPanel("TopLeftHud", canvasGo.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(36f, -26f), new Vector2(660f, 84f));
+            Image creditsBox = CreateImage("CreditsBox", topLeftHud.transform, boxSprite, new Vector2(-175f, 0f), new Vector2(310f, 80f));
+            CreateText("CreditsCaption", creditsBox.transform, font, "CREDITS", 14, new Vector2(0f, 16f), new Vector2(240f, 22f), new Color(1f, 0.85f, 0.35f), FontStyle.Bold);
+            Text creditsText = CreateText("CreditsValue", creditsBox.transform, font, "1,000G", 28, new Vector2(0f, -10f), new Vector2(250f, 36f), Color.white, FontStyle.Bold);
+            Text creditDeltaText = CreateText("CreditDeltaPopup", creditsBox.transform, font, "+0G", 26, new Vector2(0f, -52f), new Vector2(220f, 36f), new Color(0.42f, 1f, 0.58f), FontStyle.Bold);
+            creditDeltaText.gameObject.SetActive(false);
 
-            Image creditsBox = CreateImage("CreditsBox", topBar.transform, boxSprite, new Vector2(-680f, 0f), new Vector2(340f, 80f));
-            CreateText("CreditsCaption", creditsBox.transform, font, "CREDITS", 14, new Vector2(0f, 16f), new Vector2(260f, 22f), new Color(1f, 0.85f, 0.35f), FontStyle.Bold);
-            Text creditsText = CreateText("CreditsValue", creditsBox.transform, font, "1,000G", 28, new Vector2(0f, -10f), new Vector2(270f, 36f), Color.white, FontStyle.Bold);
+            Image winBox = CreateImage("LastWinBox", topLeftHud.transform, boxSprite, new Vector2(155f, 0f), new Vector2(280f, 80f));
+            CreateText("LastWinCaption", winBox.transform, font, "LAST WIN", 14, new Vector2(0f, 16f), new Vector2(220f, 22f), new Color(1f, 0.85f, 0.35f), FontStyle.Bold);
+            Text lastWinText = CreateText("LastWinValue", winBox.transform, font, "0G", 28, new Vector2(0f, -10f), new Vector2(230f, 36f), new Color(0.55f, 1f, 0.65f), FontStyle.Bold);
 
-            Text bonusBadgeText = CreateText("BonusBadge", topBar.transform, font, "MATCH 3 SYMBOLS TO WIN", 22, new Vector2(-175f, 0f), new Vector2(540f, 44f), new Color(0.86f, 0.90f, 1f), FontStyle.Bold);
+            // Top-Center: Floating Bonus / Streak Status Pill
+            GameObject topCenterHud = CreateAnchoredPanel("TopCenterHud", canvasGo.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(460f, 52f));
+            Image bonusPillBg = topCenterHud.AddComponent<Image>();
+            bonusPillBg.color = new Color(0.08f, 0.05f, 0.22f, 0.72f);
+            bonusPillBg.raycastTarget = false;
+            Outline bonusOutline = topCenterHud.AddComponent<Outline>();
+            bonusOutline.effectColor = new Color(0.65f, 0.45f, 1f, 0.45f);
+            bonusOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            Text bonusBadgeText = CreateText("BonusBadge", topCenterHud.transform, font, "MATCH 3 SYMBOLS TO WIN", 20, Vector2.zero, new Vector2(440f, 40f), new Color(0.88f, 0.92f, 1f), FontStyle.Bold);
 
-            Image winBox = CreateImage("LastWinBox", topBar.transform, boxSprite, new Vector2(345f, 0f), new Vector2(300f, 80f));
-            CreateText("LastWinCaption", winBox.transform, font, "LAST WIN", 14, new Vector2(0f, 16f), new Vector2(230f, 22f), new Color(1f, 0.85f, 0.35f), FontStyle.Bold);
-            Text lastWinText = CreateText("LastWinValue", winBox.transform, font, "0G", 28, new Vector2(0f, -10f), new Vector2(240f, 36f), new Color(0.55f, 1f, 0.65f), FontStyle.Bold);
+            // Top-Right: Floating Win History Icon/Button
+            GameObject topRightHud = CreateAnchoredPanel("TopRightHud", canvasGo.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-36f, -26f), new Vector2(280f, 80f));
+            Button historyBtn = CreateStyledButton("HistoryButton", topRightHud.transform, boxSprite, Vector2.zero, new Vector2(280f, 76f), new Color(0.75f, 0.52f, 1f), "WIN HISTORY", 20, font, out Text historyLabel);
 
-            Button historyBtn = CreateStyledButton("HistoryButton", topBar.transform, boxSprite, new Vector2(690f, 0f), new Vector2(300f, 78f), new Color(0.75f, 0.52f, 1f), "WIN HISTORY", 21, font, out Text historyLabel);
+            // 4. Right Column of Centered Hero Group (symmetric around x=0 with Left Cabinet)
+            GameObject rightPanel = CreatePanel("RightControlsRoot", canvasGo.transform, new Vector2(401f, 6f), new Vector2(540f, 620f));
 
-            // 4. Right Side: Banner + Prominent SPIN Button with Extended Animated Lever + Bet Bar
-            GameObject rightPanel = CreatePanel("RightControlsRoot", canvasGo.transform, new Vector2(500f, -2f), new Vector2(620f, 640f));
-
-            Image bannerBox = CreateImage("BannerBox", rightPanel.transform, boxSprite, new Vector2(0f, 200f), new Vector2(540f, 114f));
-            Text bannerMsg = CreateText("BannerMessage", bannerBox.transform, font, "PULL LEVER OR PRESS SPIN!", 24, Vector2.zero, new Vector2(450f, 70f), Color.white, FontStyle.Bold);
+            Image bannerBox = CreateImage("BannerBox", rightPanel.transform, boxSprite, new Vector2(0f, 196f), new Vector2(500f, 108f));
+            Text bannerMsg = CreateText("BannerMessage", bannerBox.transform, font, "PULL LEVER OR PRESS SPIN!", 23, Vector2.zero, new Vector2(420f, 66f), Color.white, FontStyle.Bold);
             WinBannerAnimator winBanner = bannerBox.gameObject.AddComponent<WinBannerAnimator>();
             winBanner.Configure(bannerMsg, bannerBox, paylineEdges);
 
             // Big SPIN button with extended animated lever attached to its right edge.
-            Button spinBtn = CreateStyledButton("SpinButton", rightPanel.transform, boxSprite, new Vector2(-24f, 22f), new Vector2(390f, 154f), Color.white, "SPIN", 44, font, out Text spinLabel);
+            Button spinBtn = CreateStyledButton("SpinButton", rightPanel.transform, boxSprite, new Vector2(-24f, 24f), new Vector2(380f, 150f), Color.white, "SPIN", 44, font, out Text spinLabel);
             spinLabel.rectTransform.anchoredPosition = new Vector2(0f, 10f);
             CreateText("SpinHint", spinBtn.transform, font, "SPACE / LEVER", 15, new Vector2(0f, -26f), new Vector2(240f, 24f), new Color(1f, 0.88f, 0.55f, 0.92f), FontStyle.Bold);
             AttachSpinPulseAnimator(spinBtn.gameObject);
 
             // Extended lever socket & animated lever handle mounted flush on SpinButton's right side.
-            Image leverSocket = CreateImage("SpinButtonLeverSocket", spinBtn.transform, null, new Vector2(182f, -24f), new Vector2(42f, 34f));
+            Image leverSocket = CreateImage("SpinButtonLeverSocket", spinBtn.transform, null, new Vector2(178f, -24f), new Vector2(42f, 34f));
             leverSocket.color = new Color(0.24f, 0.25f, 0.48f, 1f);
             leverSocket.raycastTarget = false;
             Outline socketOutline = leverSocket.gameObject.AddComponent<Outline>();
             socketOutline.effectColor = new Color(1f, 0.78f, 0.22f, 0.9f);
             socketOutline.effectDistance = new Vector2(2f, -2f);
 
-            Image buttonLeverImg = CreateImage("SpinButtonLeverGraphic", spinBtn.transform, leverHandleSprite, new Vector2(204f, -28f), new Vector2(68f, 196f));
+            Image buttonLeverImg = CreateImage("SpinButtonLeverGraphic", spinBtn.transform, leverHandleSprite, new Vector2(200f, -28f), new Vector2(66f, 190f));
             buttonLeverImg.rectTransform.pivot = new Vector2(0.5f, 0.1f);
             buttonLeverImg.preserveAspect = true;
             Button buttonLeverBtn = buttonLeverImg.gameObject.AddComponent<Button>();
@@ -563,22 +573,20 @@ namespace UnderpinSlot.Editor
             buttonLeverAnimator.Configure(buttonLeverImg, leverHandleSprite, leverHandleSprite, buttonLeverBtn, useTransformPull: true, dropPixels: 34f, squashY: 0.42f);
 
             // Compact Bet Adjuster Bar directly below the SPIN button.
-            Image betBox = CreateImage("BetBox", rightPanel.transform, boxSprite, new Vector2(-24f, -142f), new Vector2(410f, 118f));
-            Text betText = CreateText("BetValue", betBox.transform, font, "BET 10G", 30, Vector2.zero, new Vector2(195f, 50f), Color.white, FontStyle.Bold);
-            Button betPrevBtn = CreateSpriteButton("BetPrevButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-04.png", "LeftBtn", new Vector2(-130f, 0f), new Vector2(58f, 58f));
-            Button betNextBtn = CreateSpriteButton("BetNextButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-03.png", "RightBtn", new Vector2(130f, 0f), new Vector2(58f, 58f));
+            Image betBox = CreateImage("BetBox", rightPanel.transform, boxSprite, new Vector2(0f, -134f), new Vector2(400f, 112f));
+            Text betText = CreateText("BetValue", betBox.transform, font, "BET 10G", 29, Vector2.zero, new Vector2(190f, 48f), Color.white, FontStyle.Bold);
+            Button betPrevBtn = CreateSpriteButton("BetPrevButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-04.png", "LeftBtn", new Vector2(-128f, 0f), new Vector2(56f, 56f));
+            Button betNextBtn = CreateSpriteButton("BetNextButton", betBox.transform, "Assets/UI/Buttons/slot_machine_buttons-03.png", "RightBtn", new Vector2(128f, 0f), new Vector2(56f, 56f));
 
-            CreateText("QuickPayHint", rightPanel.transform, font, "7: 50x (+3 Free)   |   BAR: 20x   |   Bell: 10x (+2 Free)   |   Cherry: 5x", 18, new Vector2(0f, -238f), new Vector2(580f, 36f), new Color(1f, 0.86f, 0.42f, 0.92f), FontStyle.Bold);
+            CreateText("QuickPayHint", rightPanel.transform, font, "7: 50x (+3 Free)  |  BAR: 20x  |  Bell: 10x (+2 Free)  |  Cherry: 5x", 17, new Vector2(0f, -220f), new Vector2(540f, 32f), new Color(1f, 0.86f, 0.42f, 0.92f), FontStyle.Bold);
 
-            // 5. Bottom Bar (edge-anchored to bottom so it never clips across 16:9 / 16:10 / WebGL)
-            GameObject bottomBar = CreateEdgeBar("BottomUtilityBar", canvasGo.transform, isTop: false, height: 84f);
-            Image bottomBarBg = bottomBar.AddComponent<Image>();
-            bottomBarBg.color = new Color(0.06f, 0.04f, 0.16f, 0.90f);
+            // 5. Bottom Floating Utility Icons (centered at bottom with 28px padding, zero solid bar)
+            GameObject bottomFloating = CreateAnchoredPanel("BottomFloatingControls", canvasGo.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(640f, 72f));
 
-            Button paytableBtn = CreateStyledButton("PaytableButton", bottomBar.transform, boxSprite, new Vector2(-260f, 0f), new Vector2(240f, 68f), new Color(0.45f, 0.65f, 1f), "INFO / RULES", 21, font, out _);
-            Button muteBtn = CreateStyledButton("MuteButton", bottomBar.transform, boxSprite, new Vector2(20f, 0f), new Vector2(220f, 68f), new Color(0.58f, 0.58f, 0.88f), "SFX: ON", 21, font, out Text muteLabel);
-            Button resetBtn = CreateSpriteButton("ResetButton", bottomBar.transform, "Assets/UI/Buttons/slot_machine_buttons-02.png", "CloseBtn", new Vector2(235f, 0f), new Vector2(58f, 58f));
-            CreateText("ResetCaption", bottomBar.transform, font, "RESET", 19, new Vector2(310f, 0f), new Vector2(96f, 36f), new Color(0.95f, 0.82f, 0.72f), FontStyle.Bold);
+            Button paytableBtn = CreateStyledButton("PaytableButton", bottomFloating.transform, boxSprite, new Vector2(-190f, 0f), new Vector2(210f, 68f), new Color(0.45f, 0.65f, 1f), "INFO / RULES", 20, font, out _);
+            Button muteBtn = CreateStyledButton("MuteButton", bottomFloating.transform, boxSprite, new Vector2(40f, 0f), new Vector2(190f, 68f), new Color(0.58f, 0.58f, 0.88f), "SFX: ON", 20, font, out Text muteLabel);
+            Button resetBtn = CreateSpriteButton("ResetButton", bottomFloating.transform, "Assets/UI/Buttons/slot_machine_buttons-02.png", "CloseBtn", new Vector2(195f, 0f), new Vector2(58f, 58f));
+            CreateText("ResetCaption", bottomFloating.transform, font, "RESET", 17, new Vector2(262f, 0f), new Vector2(76f, 32f), new Color(0.95f, 0.82f, 0.72f), FontStyle.Bold);
 
             // 6. Modal Popup Dialog (Popup.png + Yes_No_Btn.png)
             GameObject modalBackdrop = CreatePanel("PopupModalBackdrop", canvasGo.transform, Vector2.zero, new Vector2(1920f, 1080f));
@@ -601,7 +609,7 @@ namespace UnderpinSlot.Editor
 
             // 7. HUD Controller + Audio Controller + Game Controller
             SlotHudView hudView = canvasGo.AddComponent<SlotHudView>();
-            hudView.Configure(creditsText, betText, lastWinText, bonusBadgeText, spinLabel, muteLabel, historyLabel, spinBtn, betPrevBtn, betNextBtn, paytableBtn, historyBtn, resetBtn, muteBtn);
+            hudView.Configure(creditsText, betText, lastWinText, bonusBadgeText, spinLabel, muteLabel, historyLabel, creditDeltaText, spinBtn, betPrevBtn, betNextBtn, paytableBtn, historyBtn, resetBtn, muteBtn);
 
             GameObject audioGo = new GameObject("SlotAudioController", typeof(AudioSource), typeof(SlotAudioController));
             AudioSource audioSource = audioGo.GetComponent<AudioSource>();
@@ -638,17 +646,23 @@ namespace UnderpinSlot.Editor
             return img;
         }
 
-        private static GameObject CreateEdgeBar(string name, Transform parent, bool isTop, float height)
+        private static GameObject CreateAnchoredPanel(
+            string name,
+            Transform parent,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Vector2 pivot,
+            Vector2 anchoredPos,
+            Vector2 size)
         {
             GameObject go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             RectTransform rt = go.GetComponent<RectTransform>();
-            float y = isTop ? 1f : 0f;
-            rt.anchorMin = new Vector2(0f, y);
-            rt.anchorMax = new Vector2(1f, y);
-            rt.pivot = new Vector2(0.5f, y);
-            rt.anchoredPosition = Vector2.zero;
-            rt.sizeDelta = new Vector2(0f, height);
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.pivot = pivot;
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = size;
             return go;
         }
 
