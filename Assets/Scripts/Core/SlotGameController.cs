@@ -24,6 +24,7 @@ namespace UnderpinSlot.Core
         [SerializeField] private PopupModalView popupView;
         [SerializeField] private WinBannerAnimator winBanner;
         [SerializeField] private SlotAudioController audioController;
+        [SerializeField] private AnimatedBackgroundController animatedBackground;
 
         private CryptoRandomNumberGenerator _cryptoRng;
         private WeightedSymbolSelector _symbolSelector;
@@ -55,6 +56,11 @@ namespace UnderpinSlot.Core
             if (leverAnimator != null)
             {
                 leverAnimator.OnLeverPulled += RequestSpin;
+            }
+
+            if (animatedBackground != null)
+            {
+                animatedBackground.InitializeSymbols(config.Symbols);
             }
 
             if (hudView != null)
@@ -314,7 +320,8 @@ namespace UnderpinSlot.Core
             SlotHudView hud,
             PopupModalView popup,
             WinBannerAnimator banner,
-            SlotAudioController audio)
+            SlotAudioController audio,
+            AnimatedBackgroundController background = null)
         {
             config = machineConfig;
             reels = reelViews;
@@ -323,6 +330,7 @@ namespace UnderpinSlot.Core
             popupView = popup;
             winBanner = banner;
             audioController = audio;
+            animatedBackground = background;
         }
 
         private void HandleReelStopped(ReelStripView reel, SlotSymbolData symbol)
@@ -349,6 +357,7 @@ namespace UnderpinSlot.Core
             if (result.IsWin)
             {
                 _wallet.AddCredits(result.TotalPayout);
+                animatedBackground?.TriggerWinBoost(result.IsJackpot);
 
                 for (int i = 0; i < reels.Length; i++)
                 {

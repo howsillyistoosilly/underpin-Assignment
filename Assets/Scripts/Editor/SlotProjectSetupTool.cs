@@ -68,7 +68,7 @@ namespace UnderpinSlot.Editor
 
         private static void ConfigureAllTextures()
         {
-            ConfigureSingleSprite("Assets/UI/Backgrounds/bg_gradient.png", FilterMode.Bilinear);
+            ConfigureSingleSprite("Assets/UI/Backgrounds/bg_gradient.png", FilterMode.Bilinear, TextureWrapMode.Repeat);
             ConfigureSingleSprite("Assets/UI/Machine/slot-machine1.png", FilterMode.Point);
             ConfigureSingleSprite("Assets/UI/Machine/slot-machine2.png", FilterMode.Point);
             ConfigureSingleSprite("Assets/UI/Machine/slot-machine3.png", FilterMode.Point);
@@ -88,7 +88,7 @@ namespace UnderpinSlot.Editor
             SliceYesNoSheet("Assets/UI/Buttons/Yes_No_Btn.png");
         }
 
-        private static void ConfigureSingleSprite(string assetPath, FilterMode filterMode)
+        private static void ConfigureSingleSprite(string assetPath, FilterMode filterMode, TextureWrapMode wrapMode = TextureWrapMode.Clamp)
         {
             TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
             if (importer == null)
@@ -100,6 +100,7 @@ namespace UnderpinSlot.Editor
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.spriteBorder = Vector4.zero;
+            importer.wrapMode = wrapMode;
             importer.filterMode = filterMode;
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
@@ -307,11 +308,25 @@ namespace UnderpinSlot.Editor
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            // 1. Background
+            // 1. Animated Background (base gradient + scrolling halftone shimmer + floating symbol silhouettes)
             Sprite bgSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Backgrounds/bg_gradient.png");
             Image bgImg = CreateImage("Background", canvasGo.transform, bgSprite, Vector2.zero, new Vector2(1920f, 1080f));
             StretchFull(bgImg.rectTransform);
             bgImg.raycastTarget = false;
+
+            GameObject bgShimmerGo = CreatePanel("BackgroundShimmer", canvasGo.transform, Vector2.zero, new Vector2(1920f, 1080f));
+            StretchFull(bgShimmerGo.GetComponent<RectTransform>());
+            RawImage bgShimmer = bgShimmerGo.AddComponent<RawImage>();
+            bgShimmer.texture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/Backgrounds/bg_gradient.png");
+            bgShimmer.color = new Color(0.85f, 0.78f, 1f, 0.22f);
+            bgShimmer.uvRect = new Rect(0f, 0f, 1.5f, 1.5f);
+            bgShimmer.raycastTarget = false;
+
+            GameObject floatingLayerGo = CreatePanel("FloatingSymbolsLayer", canvasGo.transform, Vector2.zero, new Vector2(1920f, 1080f));
+            StretchFull(floatingLayerGo.GetComponent<RectTransform>());
+            AnimatedBackgroundController animatedBg = canvasGo.AddComponent<AnimatedBackgroundController>();
+            animatedBg.Configure(bgImg, bgShimmer, floatingLayerGo.GetComponent<RectTransform>());
+            animatedBg.InitializeSymbols(config.Symbols);
 
             // 2. Slot Machine Cabinet Root (816x624 native registration seated flush on ControlDeck)
             GameObject cabinetRoot = CreatePanel("SlotCabinetRoot", canvasGo.transform, new Vector2(-255f, 43f), new Vector2(816f, 624f));
@@ -461,7 +476,7 @@ namespace UnderpinSlot.Editor
 
             GameObject controllerGo = new GameObject("SlotGameController", typeof(SlotGameController));
             SlotGameController gameController = controllerGo.GetComponent<SlotGameController>();
-            gameController.ConfigureReferences(config, reelViews, leverAnimator, hudView, popupView, winBanner, audioCtrl);
+            gameController.ConfigureReferences(config, reelViews, leverAnimator, hudView, popupView, winBanner, audioCtrl, animatedBg);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
 
