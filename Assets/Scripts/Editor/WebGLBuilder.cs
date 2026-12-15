@@ -17,7 +17,7 @@ namespace UnderpinSlot.Editor
         {
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
             PlayerSettings.WebGL.decompressionFallback = true;
-            PlayerSettings.productName = "Underpin Slot Machine";
+            PlayerSettings.productName = "Jackpot Slots";
             PlayerSettings.companyName = "UnderpinCandidate";
 
             if (!Directory.Exists(OutputPath))
